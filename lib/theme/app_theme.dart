@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 import 'app_dimens.dart';
+import 'app_font.dart';
 import 'app_text_styles.dart';
 
 abstract final class AppTheme {
-  /// Noto Sans KR을 적용한 밝은 테마.
-  static ThemeData light() {
-    return build(font: (style) => GoogleFonts.notoSansKr(textStyle: style));
-  }
+  /// [AppFont] 글꼴을 적용한 밝은 테마.
+  static ThemeData light() => build(font: AppFont.apply);
 
   /// [font]로 글꼴을 입힙니다. 테스트에서는 기본값(시스템 글꼴)을 씁니다.
   static ThemeData build({TextStyle Function(TextStyle)? font}) {
@@ -116,6 +114,28 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xF012343B),
+        insetPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        isDense: true,
+        filled: true,
+        fillColor: AppColors.card,
+        hintStyle: apply(
+          const TextStyle(fontSize: 13, color: AppColors.secondary),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        enabledBorder: _inputBorder(AppColors.inputLine),
+        focusedBorder: _inputBorder(AppColors.mint),
+      ),
       dividerTheme: const DividerThemeData(
         color: AppColors.line,
         thickness: 1,
@@ -128,4 +148,9 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  static OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+    borderSide: BorderSide(color: color, width: 1.5),
+  );
 }

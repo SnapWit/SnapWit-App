@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+
+import '../../data/models.dart';
+import '../../shared/card_actions.dart';
+import '../../shared/summary_block.dart';
+import '../../shared/widgets.dart';
+
+/// 숏츠 카드 한 장: 가운데는 스크롤, 아래 줄은 고정.
+class ShortCard extends StatelessWidget {
+  const ShortCard({super.key, required this.card, required this.onSources});
+
+  final TriviaCard card;
+  final VoidCallback onSources;
+
+  @override
+  Widget build(BuildContext context) {
+    final keyword = card.keyword == null ? '' : ' · #${card.keyword}';
+    return CardBox(
+      radius: AppDimens.shortsCardRadius,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [Colors.black, Colors.black, Colors.transparent],
+                stops: [0, 1 - 30 / bounds.height, 1],
+              ).createShader(bounds),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '${card.categoryLine}$keyword',
+                      style: ts(
+                        11,
+                        weight: FontWeight.w700,
+                        color: AppColors.mintDark,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      keepAll(card.title),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                        25,
+                        weight: FontWeight.w800,
+                        height: 1.3,
+                        spacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SummaryBlock(card.summary),
+                    const SizedBox(height: 10),
+                    for (final p in card.shortBody)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          p,
+                          style: ts(12, color: AppColors.bodyText, height: 1.7),
+                        ),
+                      ),
+                    const SizedBox(height: 2),
+                    DashedBox(
+                      color: AppColors.dashed,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 9,
+                        ),
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '포인트 ',
+                                style: ts(
+                                  11.5,
+                                  weight: FontWeight.w700,
+                                  color: AppColors.mintDark,
+                                ),
+                              ),
+                              TextSpan(text: card.point),
+                            ],
+                          ),
+                          style: ts(11.5, height: 1.6),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                _SourcePill(card.sources, onSources),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => openCard(context, card.id),
+                    child: SizedBox(
+                      height: 40,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '상세 보기',
+                            style: ts(12, color: AppColors.secondary),
+                          ),
+                          const SizedBox(width: 2),
+                          const AppIcon(
+                            AppIcons.up,
+                            size: 14,
+                            color: AppColors.secondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SourcePill extends StatelessWidget {
+  const _SourcePill(this.sources, this.onTap);
+
+  final List<CardSource> sources;
+  final VoidCallback onTap;
+
+  static const _colors = [Color(0xFFCFF1E4), Color(0xFFD3F2F8), AppColors.line];
+
+  @override
+  Widget build(BuildContext context) {
+    return CardBox(
+      radius: 999,
+      height: 34,
+      shadow: AppShadows.chip,
+      onTap: onTap,
+      padding: const EdgeInsets.only(left: 6, right: 13),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 22 + 15.0 * (sources.length - 1),
+            height: 22,
+            child: Stack(
+              children: [
+                for (final (i, s) in sources.indexed)
+                  Positioned(
+                    left: 15.0 * i,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _colors[i % _colors.length],
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: Text(
+                        s.initial,
+                        style: ts(9, weight: FontWeight.w700, height: 1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('출처 ${sources.length}', style: ts(12)),
+        ],
+      ),
+    );
+  }
+}

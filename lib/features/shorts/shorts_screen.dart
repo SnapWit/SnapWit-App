@@ -1,11 +1,314 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../shared/placeholder_screen.dart';
+import '../../app/routes.dart';
+import '../../data/models.dart';
+import '../../data/sample_data.dart';
+import '../../shared/card_actions.dart';
+import '../../shared/search_pill.dart';
+import '../../shared/widgets.dart';
+import '../../state/app_state.dart';
+import 'short_card.dart';
+import 'source_sheet.dart';
 
-class ShortsScreen extends StatelessWidget {
+/// 광고 건너뛰기까지의 시간(초).
+const adSkipSeconds = 5;
+
+/// 넘겨 보는 항목. null은 광고 카드입니다.
+///
+/// 디자인대로 세 번째에 광고를 넣고, 이후에는 카드 9장마다 넣습니다.
+List<int?> shortsSlides(int cardCount) {
+  final slides = <int?>[];
+  for (var i = 0; i < cardCount; i++) {
+    if (i == 2 || (i > 2 && (i - 2) % 9 == 0)) slides.add(null);
+    slides.add(i);
+  }
+  return slides;
+}
+
+class ShortsScreen extends ConsumerStatefulWidget {
   const ShortsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const PlaceholderScreen(title: Text('숏츠'));
+  ConsumerState<ShortsScreen> createState() => _ShortsScreenState();
+}
+
+class _ShortsScreenState extends ConsumerState<ShortsScreen> {
+  final _pages = PageController();
+  final _slides = shortsSlides(cards.length);
+  final _skippedAds = <int>{};
+  var _index = 0;
+  var _folded = false;
+  var _countdown = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _record(_index));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _record(int index) {
+    final cardId = _slides[index];
+    if (mounted && cardId != null) {
+      ref.read(viewedProvider.notifier).record(cardId);
+    }
+  }
+
+  void _onPage(int index) {
+    _timer?.cancel();
+    final lockedAd = _slides[index] == null && !_skippedAds.contains(index);
+    setState(() {
+      _index = index;
+      _countdown = lockedAd ? adSkipSeconds : 0;
+    });
+    if (lockedAd) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        setState(() => _countdown--);
+        if (_countdown <= 0) timer.cancel();
+      });
+    }
+    _record(index);
+  }
+
+  void _skip() {
+    _skippedAds.add(_index);
+    _pages.nextPage(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cardId = _slides[_index];
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 14,
+        toolbarHeight: 68,
+        title: SearchPill(onTap: () {}),
+        flexibleSpace: SafeArea(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => context.push(Routes.search),
+          ),
+        ),
+      ),
+      body: Stack(
+        children: [
+          PageView.builder(
+            controller: _pages,
+            // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
+            physics: _countdown > 0
+                ? const NeverScrollableScrollPhysics()
+                : const PageScrollPhysics(),
+            itemCount: _slides.length,
+            onPageChanged: _onPage,
+            itemBuilder: (context, i) {
+              final id = _slides[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: id == null
+                    ? _AdCard(
+                        countdown: i == _index ? _countdown : 0,
+                        onSkip: _skip,
+                      )
+                    : ShortCard(
+                        card: cardById(id),
+                        onSources: () => showSourceSheet(context, cardById(id)),
+                      ),
+              );
+            },
+          ),
+          if (cardId != null)
+            Positioned(
+              right: 28,
+              bottom: 82,
+              child: _Rail(
+                card: cardById(cardId),
+                folded: _folded,
+                onFold: () => setState(() => _folded = !_folded),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdCard extends StatelessWidget {
+  const _AdCard({required this.countdown, required this.onSkip});
+
+  final int countdown;
+  final VoidCallback onSkip;
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = countdown <= 0;
+    return DashedBox(
+      striped: true,
+      radius: AppDimens.shortsCardRadius,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '대형 자유형 배너 (카드 영역 전체)',
+                    style: ts(13, color: AppColors.secondary),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '광고 표시와 제목, 설명은 광고 안에 포함돼요',
+                    textAlign: TextAlign.center,
+                    style: ts(11.5, color: AppColors.secondary),
+                  ),
+                ],
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ready ? '넘길 수 있어요' : '잠시 후 넘길 수 있어요',
+                    style: ts(12, color: AppColors.secondary),
+                  ),
+                ),
+                Material(
+                  color: ready ? AppColors.ink : AppColors.line,
+                  borderRadius: BorderRadius.circular(6),
+                  child: InkWell(
+                    onTap: ready ? onSkip : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        ready ? '건너뛰기' : '$countdown초 후 건너뛰기',
+                        style: ts(
+                          13,
+                          weight: FontWeight.w700,
+                          color: ready ? Colors.white : AppColors.meta,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 카드 위에 떠 있는 좋아요, 북마크, 옵션 버튼.
+class _Rail extends ConsumerWidget {
+  const _Rail({required this.card, required this.folded, required this.onFold});
+
+  final TriviaCard card;
+  final bool folded;
+  final VoidCallback onFold;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final library = ref.watch(libraryProvider);
+    final loggedIn = ref.watch(sessionProvider).loggedIn;
+    final liked = loggedIn && library.liked.contains(card.id);
+    final saved = loggedIn && library.bookmarked(card.id);
+    return Column(
+      children: [
+        _Float(
+          label: folded ? '버튼 펼치기' : '버튼 접기',
+          onTap: onFold,
+          child: AppIcon(
+            folded ? AppIcons.up : AppIcons.down,
+            size: 20,
+            color: Colors.white,
+          ),
+        ),
+        if (!folded) ...[
+          _Float(
+            label: '좋아요',
+            onTap: () => toggleLike(context, ref, card.id),
+            child: AppIcon(
+              liked ? AppIcons.heartF : AppIcons.heart,
+              size: 27,
+              color: liked ? AppColors.like : Colors.white,
+            ),
+          ),
+          _Float(
+            label: '북마크',
+            onTap: () => bookmark(context, ref, card.id),
+            child: AppIcon(
+              saved ? AppIcons.bmF : AppIcons.bm,
+              size: 27,
+              color: saved ? AppColors.bookmark : Colors.white,
+            ),
+          ),
+          _Float(
+            child: MoreMenu(
+              actions: shareAndReport(context, card),
+              child: const SizedBox.square(
+                dimension: 44,
+                child: Center(
+                  child: AppIcon(AppIcons.more, size: 27, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// 가장자리로 흐려지는 어두운 원 위의 버튼.
+class _Float extends StatelessWidget {
+  const _Float({required this.child, this.onTap, this.label});
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = Container(
+      width: 54,
+      height: 54,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [Color(0x66081A1E), Color(0x38081A1E), Color(0x00081A1E)],
+          stops: [0, 0.5, 1],
+        ),
+      ),
+      child: child,
+    );
+    if (onTap == null) return body;
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(onTap: onTap, child: body),
+    );
+  }
 }

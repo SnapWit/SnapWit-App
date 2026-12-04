@@ -8,6 +8,16 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x1212343B), offset: Offset(0, 4), blurRadius: 14),
   ];
 
+  /// 칩, 알약 버튼, 검색창
+  static const chip = [
+    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 1), blurRadius: 3),
+  ];
+
+  /// 민트 버튼
+  static const button = [
+    BoxShadow(color: Color(0x591B9B6C), offset: Offset(0, 2), blurRadius: 6),
+  ];
+
   /// 높이 2: 상단 앱바, 하단 탭
   static const bar = [
     BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 2), blurRadius: 8),

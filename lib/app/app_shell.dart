@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_shadows.dart';
+import '../shared/widgets.dart';
 
 /// 하단 탭 4개를 가진 앱의 바깥 틀.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
+
+  static const _tabs = [
+    ('홈', AppIcons.home, AppIcons.homeF),
+    ('숏츠', AppIcons.cards, AppIcons.cardsF),
+    ('기록', AppIcons.clock, AppIcons.clockF),
+    ('설정', AppIcons.gear, AppIcons.gearF),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -30,20 +36,13 @@ class AppShell extends StatelessWidget {
               index,
               initialLocation: index == shell.currentIndex,
             ),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                label: '홈',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.play_circle_outline),
-                label: '숏츠',
-              ),
-              NavigationDestination(icon: Icon(Icons.history), label: '기록'),
-              NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                label: '설정',
-              ),
+            destinations: [
+              for (final (label, icon, selected) in _tabs)
+                NavigationDestination(
+                  icon: AppIcon(icon, color: AppColors.secondary),
+                  selectedIcon: AppIcon(selected, color: AppColors.mintDark),
+                  label: label,
+                ),
             ],
           ),
         ),

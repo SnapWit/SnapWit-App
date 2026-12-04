@@ -25,4 +25,21 @@ abstract final class AppColors {
 
   static const feedBackground = Color(0xFFEEF3F3);
   static const card = Color(0xFFFFFFFF);
+
+  /// 옅은 회색 면: 누름, 아바타, 잠긴 버튼.
+  static const soft = Color(0xFFF2F6F6);
+  static const summaryText = Color(0xFF2E474D);
+  static const bodyText = Color(0xFF35505A);
+  static const disabled = Color(0xFF9AA9AE);
+  static const dashed = Color(0xFFB9C7C9);
+  static const inputLine = Color(0xFFC9D6D8);
+  static const menuLine = Color(0xFFCFD8DA);
+  static const mintLine = Color(0xFFBFE9D9);
+  static const correctBackground = Color(0xFFE8F6EE);
+  static const wrongBackground = Color(0xFFFDECEC);
+  static const likeBackground = Color(0xFFFFF0F2);
+  static const likeLine = Color(0xFFF8C9D1);
+  static const bookmarkBackground = Color(0xFFFFF1EA);
+  static const bookmarkText = Color(0xFFD9602F);
+  static const dangerLine = Color(0xFFF3C4C6);
 }

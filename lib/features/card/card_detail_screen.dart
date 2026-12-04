@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/models.dart';
+import '../../data/sample_data.dart';
+import '../../shared/card_actions.dart';
+import '../../shared/summary_block.dart';
+import '../../shared/widgets.dart';
+import '../../state/app_state.dart';
+
+class CardDetailScreen extends ConsumerStatefulWidget {
+  const CardDetailScreen({super.key, required this.cardId});
+
+  final int cardId;
+
+  @override
+  ConsumerState<CardDetailScreen> createState() => _CardDetailScreenState();
+}
+
+class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // 화면을 만든 뒤에 본 정보에 쌓습니다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(viewedProvider.notifier).record(widget.cardId);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = cardById(widget.cardId);
+    final library = ref.watch(libraryProvider);
+    final loggedIn = ref.watch(sessionProvider).loggedIn;
+    final liked = loggedIn && library.liked.contains(card.id);
+    final saved = loggedIn && library.bookmarked(card.id);
+
+    return Scaffold(
+      backgroundColor: AppColors.card,
+      appBar: SubBar(
+        actions: [MoreMenu(actions: shareAndReport(context, card))],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+        children: [
+          Text(
+            card.categoryLine,
+            style: ts(11, weight: FontWeight.w700, color: AppColors.mintDark),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            keepAll(card.title),
+            style: ts(25, weight: FontWeight.w800, height: 1.3, spacing: -0.5),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Stat.views(card.views),
+              const SizedBox(width: 7),
+              Stat.likes(card.likes),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SummaryBlock(card.summary, size: 12),
+          const SizedBox(height: 14),
+          const SectionHeader('본문'),
+          for (final p in card.body)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                p,
+                style: ts(13, color: AppColors.bodyText, height: 1.8),
+              ),
+            ),
+          const SizedBox(height: 4),
+          const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 56),
+          const SizedBox(height: 22),
+          Text(
+            '참고한 출처 ${card.sources.length}',
+            style: ts(15, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          for (final s in card.sources) _SourceRow(s),
+          const SizedBox(height: 10),
+          Text(
+            '이 글은 위 출처를 바탕으로 AI가 정리했어요. 오류가 있으면 신고해 주세요.',
+            style: ts(11.5, color: AppColors.secondary, height: 1.6),
+          ),
+        ],
+      ),
+      bottomNavigationBar: BottomBar(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          children: [
+            _Action(
+              label: '좋아요',
+              icon: liked ? AppIcons.heartF : AppIcons.heart,
+              colors: liked
+                  ? (
+                      AppColors.likeBackground,
+                      AppColors.like,
+                      AppColors.likeText,
+                    )
+                  : null,
+              onTap: () => toggleLike(context, ref, card.id),
+            ),
+            const SizedBox(width: 8),
+            _Action(
+              label: '북마크',
+              icon: saved ? AppIcons.bmF : AppIcons.bm,
+              colors: saved
+                  ? (
+                      AppColors.bookmarkBackground,
+                      AppColors.bookmark,
+                      AppColors.bookmarkText,
+                    )
+                  : null,
+              onTap: () => bookmark(context, ref, card.id),
+            ),
+            const SizedBox(width: 8),
+            _Action(
+              label: '공유',
+              icon: AppIcons.share,
+              onTap: () => shareCard(card),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceRow extends StatelessWidget {
+  const _SourceRow(this.source);
+
+  final CardSource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final required = source.tag == '필수';
+    TextStyle link(double size, FontWeight weight) => ts(
+      size,
+      weight: weight,
+      color: AppColors.mintDark,
+      decoration: TextDecoration.underline,
+    );
+    return InkWell(
+      onTap: () => openSource(context, source),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 17,
+              backgroundColor: required
+                  ? AppColors.mintBackground
+                  : AppColors.soft,
+              child: Text(
+                source.initial,
+                style: ts(
+                  12,
+                  weight: FontWeight.w700,
+                  color: required ? AppColors.mintDark : AppColors.secondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          source.name,
+                          style: link(13, FontWeight.w700),
+                        ),
+                      ),
+                      if (source.tag != null) ...[
+                        const SizedBox(width: 6),
+                        Pill(
+                          source.tag!,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Text(source.domain, style: link(11, FontWeight.w400)),
+                ],
+              ),
+            ),
+            const AppIcon(AppIcons.right, size: 16, color: AppColors.disabled),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.colors,
+  });
+
+  final String label;
+  final IconPath icon;
+  final VoidCallback onTap;
+
+  /// 켜졌을 때의 (배경, 선, 글자).
+  final (Color, Color, Color)? colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, line, text) =
+        colors ?? (AppColors.card, AppColors.line, AppColors.ink);
+    return Expanded(
+      child: CardBox(
+        height: 40,
+        color: background,
+        borderColor: line,
+        shadow: const [],
+        onTap: onTap,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppIcon(icon, size: 19, color: text),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: ts(
+                13,
+                weight: colors == null ? FontWeight.w400 : FontWeight.w700,
+                color: text,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
