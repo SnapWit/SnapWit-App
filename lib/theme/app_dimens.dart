@@ -10,8 +10,8 @@ abstract final class AppDimens {
   static const bottomNavHeight = 56.0;
 
   static const pagePadding = 14.0;
-  static const sectionGap = 18.0;
-  static const sectionTitleGap = 8.0;
+  static const sectionGap = 34.0;
+  static const sectionTitleGap = 14.0;
 
   static const buttonHeight = 36.0;
   static const tabIconSize = 22.0;

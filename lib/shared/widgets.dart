@@ -27,7 +27,7 @@ class CardBox extends StatelessWidget {
     this.color = AppColors.card,
     this.borderColor = Colors.transparent,
     this.radius = AppDimens.cardRadius,
-    this.shadow = const [],
+    this.shadow = AppShadows.soft,
     this.width,
     this.height,
     this.constraints,
@@ -171,9 +171,11 @@ class SectionHeader extends StatelessWidget {
     this.action,
     this.actionIcon = AppIcons.right,
     this.onAction,
+    this.subtitle,
   });
 
   final String title;
+  final String? subtitle;
   final String? action;
   final IconPath? actionIcon;
   final VoidCallback? onAction;
@@ -185,7 +187,23 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(title, style: ts(14, weight: FontWeight.w700)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: ts(18, weight: FontWeight.w800, spacing: -0.4),
+                ),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      subtitle!,
+                      style: ts(12.5, color: AppColors.secondary),
+                    ),
+                  ),
+              ],
+            ),
           ),
           if (action != null)
             InkWell(

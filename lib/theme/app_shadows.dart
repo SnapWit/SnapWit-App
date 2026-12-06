@@ -8,6 +8,12 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x1212343B), offset: Offset(0, 4), blurRadius: 14),
   ];
 
+  /// 선 없이 떠 있는 영역: 흰 배경 위에서 가장자리만 은은하게 보입니다.
+  static const soft = [
+    BoxShadow(color: Color(0x0F12343B), offset: Offset(0, 2), blurRadius: 16),
+    BoxShadow(color: Color(0x0A12343B), offset: Offset(0, 0), blurRadius: 2),
+  ];
+
   /// 칩, 알약 버튼, 검색창
   static const chip = [
     BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 1), blurRadius: 3),

@@ -69,6 +69,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Inset(
                 child: SectionHeader(
                   '지금 화제',
+                  subtitle: '지금 많이 보는 카드예요',
                   action: '더보기',
                   onAction: () => context.push('${Routes.cardList}?kind=hot'),
                 ),
@@ -79,14 +80,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     dim(c, _WideCard(c)),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppDimens.sectionGap),
               Inset(
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        '좋아요 많은 카드',
-                        style: ts(14, weight: FontWeight.w700),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '좋아요 많은 카드',
+                            style: ts(
+                              18,
+                              weight: FontWeight.w800,
+                              spacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '많은 사람이 좋아한 카드예요',
+                            style: ts(12.5, color: AppColors.secondary),
+                          ),
+                        ],
                       ),
                     ),
                     // 순위 데이터가 없어 지금은 기간 이름만 바뀝니다.
@@ -130,6 +145,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Inset(
                 child: SectionHeader(
                   '내 관심 분야',
+                  subtitle: '고른 분야의 카드만 모았어요',
                   action: '편집',
                   onAction: () => context.push(Routes.interests),
                 ),
@@ -140,10 +156,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     dim(c, _MiniCard(c)),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: AppDimens.sectionGap),
               Inset(
                 child: SectionHeader(
                   '새로 올라온',
+                  subtitle: '방금 정리된 따끈한 카드예요',
                   action: '더보기',
                   onAction: () => context.push('${Routes.cardList}?kind=new'),
                 ),
