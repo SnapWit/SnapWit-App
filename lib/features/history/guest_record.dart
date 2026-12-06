@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
-import '../../state/app_state.dart';
 
 /// 로그인하지 않았을 때의 기록 화면.
 class GuestRecord extends ConsumerWidget {

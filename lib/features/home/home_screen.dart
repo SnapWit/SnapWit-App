@@ -36,7 +36,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ..invalidate(trendingProvider)
       ..invalidate(topLikedProvider);
     try {
-      await ref.refresh(newCardsProvider.future);
+      ref.invalidate(newCardsProvider);
+      await ref.read(newCardsProvider.future);
     } catch (_) {
       // 실패하면 이전 화면이 그대로 남습니다.
     }

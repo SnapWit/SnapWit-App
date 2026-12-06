@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:snapwit/data/api/api_client.dart';
@@ -52,7 +52,7 @@ http.Client fakeHttp() => MockClient((request) async {
     }
     if (path == '/cards') return json({'items': fakeCards, 'nextCursor': null});
     if (path == '/me/likes') return json(<Object>[]);
-    if (path.startsWith('/cards/') && !path.contains('/', 7)) {
+    if (path.startsWith('/cards/card-') && !path.contains('/', 7)) {
       final i = int.parse(path.substring('/cards/card-'.length));
       return json({'card': fakeCard(i), 'body': '본문 첫 문단\n본문 둘째 문단', 'liked': false});
     }

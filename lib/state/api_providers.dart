@@ -10,7 +10,7 @@ import '../data/api/token_store.dart';
 import '../data/models.dart';
 import 'app_state.dart';
 
-final apiClientProvider = Provider<ApiClient>((ref) {
+final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((ref) {
   final client = ApiClient();
   // 액세스 토큰이 만료되면 창 없이 다시 받고, 안 되면 로그아웃 상태로 돌립니다.
   client.onUnauthorized = () async {
@@ -23,7 +23,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => const TokenStore());
 
-final authServiceProvider = Provider<AuthService>(
+final Provider<AuthService> authServiceProvider = Provider<AuthService>(
   (ref) => AuthService(
     ref.watch(apiClientProvider),
     ref.watch(tokenStoreProvider),

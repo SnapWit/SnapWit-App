@@ -91,7 +91,11 @@ class LibraryNotifier extends Notifier<Library> {
   // TODO: 그룹도 서버(/me/groups)로 옮깁니다. 지금은 이 기기 메모리에만 있습니다.
   Library build() => const Library([], []);
 
+  /// 서버 목록을 받는 동안 이 기기에서 바꾼 좋아요.
+  final _changedWhileSyncing = <String, bool>{};
+
   void _setLiked(String cardId, bool liked) {
+    _changedWhileSyncing[cardId] = liked;
     final rest = [...state.liked.where((id) => id != cardId)];
     state = Library(liked ? [...rest, cardId] : rest, state.groups);
   }
@@ -112,9 +116,14 @@ class LibraryNotifier extends Notifier<Library> {
 
   /// 로그인한 뒤 서버의 좋아요 목록을 가져옵니다.
   Future<void> syncLikes() async {
+    _changedWhileSyncing.clear();
     try {
       final cards = await ref.read(cardApiProvider).myLikes();
-      state = Library([for (final c in cards) c.id], state.groups);
+      final liked = {for (final c in cards) c.id};
+      _changedWhileSyncing.forEach(
+        (id, on) => on ? liked.add(id) : liked.remove(id),
+      );
+      state = Library([...liked], state.groups);
     } catch (_) {
       // 다음에 다시 가져옵니다.
     }
@@ -306,7 +315,7 @@ class InquiriesNotifier extends Notifier<List<Inquiry>> {
   @override
   List<Inquiry> build() => sampleInquiries;
 
-  void send(String kind, String text, {int? cardId}) {
+  void send(String kind, String text, {String? cardId}) {
     state = [
       Inquiry(
         id: state.length + 1,
