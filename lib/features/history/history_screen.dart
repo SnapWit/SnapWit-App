@@ -77,11 +77,10 @@ class HistoryScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Inset(
             child: SectionHeader(
               '내가 본 정보',
-              subtitle: '최근에 읽은 카드예요',
               action: '전체 보기',
               onAction: () => context.push(Routes.viewed),
             ),
@@ -92,11 +91,10 @@ class HistoryScreen extends ConsumerWidget {
             HorizontalStrip(
               children: [for (final e in viewed.take(8)) _ViewedCard(e)],
             ),
-          const SizedBox(height: AppDimens.sectionGap),
+          const SizedBox(height: 8),
           Inset(
             child: SectionHeader(
               '그룹',
-              subtitle: '카드를 모아 두는 곳이에요',
               action: '+ 새 그룹',
               actionIcon: null,
               onAction: () => createGroup(context, ref),
@@ -121,11 +119,10 @@ class HistoryScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           const Inset(child: AdSlot.banner()),
-          const SizedBox(height: AppDimens.sectionGap),
+          const SizedBox(height: 16),
           Inset(
             child: SectionHeader(
               '푼 문제',
-              subtitle: '내 풀이 기록이에요',
               action: '전체 보기',
               onAction: () => context.push(Routes.solved),
             ),
