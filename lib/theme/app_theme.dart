@@ -49,7 +49,7 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       textTheme: textTheme,
-      scaffoldBackgroundColor: AppColors.card,
+      scaffoldBackgroundColor: AppColors.feedBackground,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       appBarTheme: AppBarTheme(
         toolbarHeight: AppDimens.appBarHeight,

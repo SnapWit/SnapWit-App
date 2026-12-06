@@ -17,7 +17,7 @@ export '../theme/app_shadows.dart';
 export 'app_icon.dart';
 export 'format.dart';
 
-/// 경계 없는 영역. 선과 그림자는 필요한 곳에서만 지정합니다.
+/// 흰 카드: 1px 선, 모서리 6, 높이 1 그림자.
 class CardBox extends StatelessWidget {
   const CardBox({
     super.key,
@@ -25,9 +25,9 @@ class CardBox extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.onTap,
     this.color = AppColors.card,
-    this.borderColor = Colors.transparent,
+    this.borderColor = AppColors.line,
     this.radius = AppDimens.cardRadius,
-    this.shadow = const [],
+    this.shadow = AppShadows.card,
     this.width,
     this.height,
     this.constraints,
