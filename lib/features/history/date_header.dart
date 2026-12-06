@@ -12,7 +12,7 @@ class DateHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.feedBackground,
+      color: AppColors.card,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
       child: Row(
         children: [
