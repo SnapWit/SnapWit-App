@@ -43,14 +43,12 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: const Text('기록'),
-        titleTextStyle: barTitleStyle(),
+      body: SafeArea(
+        bottom: false,
+        child: session.loggedIn
+            ? _body(context, ref, session)
+            : const GuestRecord(),
       ),
-      body: session.loggedIn
-          ? _body(context, ref, session)
-          : const GuestRecord(),
     );
   }
 

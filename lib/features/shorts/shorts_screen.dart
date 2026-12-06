@@ -2,13 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/routes.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
 import '../../shared/card_actions.dart';
-import '../../shared/search_pill.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
 import 'short_card.dart';
@@ -93,57 +90,50 @@ class _ShortsScreenState extends ConsumerState<ShortsScreen> {
   Widget build(BuildContext context) {
     final cardId = _slides[_index];
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 14,
-        toolbarHeight: 68,
-        title: SearchPill(onTap: () {}),
-        flexibleSpace: SafeArea(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: () => context.push(Routes.search),
-          ),
-        ),
-      ),
-      body: Stack(
-        children: [
-          PageView.builder(
-            controller: _pages,
-            // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
-            physics: _countdown > 0
-                ? const NeverScrollableScrollPhysics()
-                : const PageScrollPhysics(),
-            itemCount: _slides.length,
-            onPageChanged: _onPage,
-            itemBuilder: (context, i) {
-              final id = _slides[i];
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: id == null
-                    ? _AdCard(
-                        countdown: i == _index ? _countdown : 0,
-                        onSkip: _skip,
-                      )
-                    : ShortCard(
-                        card: cardById(id),
-                        onSources: () => showSourceSheet(context, cardById(id)),
-                      ),
-              );
-            },
-          ),
-          if (cardId != null)
-            Positioned(
-              right: 28,
-              bottom: 82,
-              child: _Rail(
-                card: cardById(cardId),
-                folded: _folded,
-                onFold: () => setState(() => _folded = !_folded),
-              ),
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            PageView.builder(
+              controller: _pages,
+              // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
+              physics: _countdown > 0
+                  ? const NeverScrollableScrollPhysics()
+                  : const PageScrollPhysics(),
+              itemCount: _slides.length,
+              onPageChanged: _onPage,
+              itemBuilder: (context, i) {
+                final id = _slides[i];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: id == null
+                      ? _AdCard(
+                          countdown: i == _index ? _countdown : 0,
+                          onSkip: _skip,
+                        )
+                      : ShortCard(
+                          card: cardById(id),
+                          onSources: () =>
+                              showSourceSheet(context, cardById(id)),
+                        ),
+                );
+              },
             ),
-        ],
+            if (cardId != null)
+              Positioned(
+                right: 28,
+                bottom: 82,
+                child: _Rail(
+                  card: cardById(cardId),
+                  folded: _folded,
+                  onFold: () => setState(() => _folded = !_folded),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

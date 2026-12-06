@@ -41,21 +41,23 @@ Future<void> tapText(WidgetTester tester, String text) async {
 }
 
 void main() {
-  testWidgets('하단 탭 4개로 이동할 수 있다', (tester) async {
+  testWidgets('하단 탭 4개로 이동하고 탭 화면에는 앱바가 없다', (tester) async {
     await pumpApp(tester);
 
-    expect(appBarTitle('SnapWit'), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('오늘의 퀴즈'), findsOneWidget);
     await tester.tap(tab('숏츠'));
     await tester.pumpAndSettle();
     expect(find.text('상세 보기'), findsOneWidget);
-    for (final label in ['기록', '설정']) {
+    for (final (label, marker) in [('기록', '기록 일시정지'), ('설정', '내 설정')]) {
       await tester.tap(tab(label));
       await tester.pumpAndSettle();
-      expect(appBarTitle(label), findsOneWidget);
+      expect(find.text(marker), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
     }
     await tester.tap(tab('홈'));
     await tester.pumpAndSettle();
-    expect(appBarTitle('SnapWit'), findsOneWidget);
+    expect(find.text('오늘의 퀴즈'), findsOneWidget);
     expect(tester.getSize(find.byType(NavigationBar)).height, 56);
   });
 
