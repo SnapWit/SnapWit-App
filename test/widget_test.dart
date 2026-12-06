@@ -173,6 +173,24 @@ void main() {
     expect(find.text(keepAll('에펠탑은 여름에 조금 더 높아져요')), findsOneWidget);
   });
 
+  testWidgets('숏츠 검색창은 카드를 넘기면 가려지고 누르면 검색 화면이 열린다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('궁금한 잡지식 검색'), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('궁금한 잡지식 검색'), findsNothing);
+
+    await tester.tapAt(const Offset(195, 8));
+    await tester.pumpAndSettle();
+    expect(find.text('궁금한 잡지식 검색'), findsOneWidget);
+    await tester.tap(find.text('궁금한 잡지식 검색'));
+    await tester.pumpAndSettle();
+    expect(find.text('최근 검색'), findsOneWidget);
+  });
+
   test('기록 일시정지와 게스트는 본 정보를 쌓지 않는다', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

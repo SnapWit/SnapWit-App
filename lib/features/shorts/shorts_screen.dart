@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../data/models.dart';
 import '../../data/sample_data.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/search_pill.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
 import 'short_card.dart';
@@ -39,6 +42,9 @@ class _ShortsScreenState extends ConsumerState<ShortsScreen> {
   final _skippedAds = <int>{};
   var _index = 0;
   var _folded = false;
+
+  /// 검색창은 화면에 들어오면 보이고, 카드를 넘기면 위로 올라가 가려집니다.
+  var _searchShown = true;
   var _countdown = 0;
   Timer? _timer;
 
@@ -67,6 +73,7 @@ class _ShortsScreenState extends ConsumerState<ShortsScreen> {
     final lockedAd = _slides[index] == null && !_skippedAds.contains(index);
     setState(() {
       _index = index;
+      _searchShown = false;
       _countdown = lockedAd ? adSkipSeconds : 0;
     });
     if (lockedAd) {
@@ -94,47 +101,82 @@ class _ShortsScreenState extends ConsumerState<ShortsScreen> {
         bottom: false,
         child: Stack(
           children: [
-            PageView.builder(
-              controller: _pages,
-              // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
-              physics: _countdown > 0
-                  ? const NeverScrollableScrollPhysics()
-                  : const PageScrollPhysics(),
-              itemCount: _slides.length,
-              onPageChanged: _onPage,
-              itemBuilder: (context, i) {
-                final id = _slides[i];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: id == null
-                      ? _AdCard(
-                          countdown: i == _index ? _countdown : 0,
-                          onSkip: _skip,
+            Column(
+              children: [
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.topCenter,
+                  child: _searchShown
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => context.push(Routes.search),
+                            child: SearchPill(onTap: () {}),
+                          ),
                         )
-                      : ShortCard(
-                          card: cardById(id),
-                          onSources: () =>
-                              showSourceSheet(context, cardById(id)),
-                        ),
-                );
-              },
+                      : const SizedBox(width: double.infinity),
+                ),
+                Expanded(child: _pager(cardId)),
+              ],
             ),
-            if (cardId != null)
+            // 가려졌을 때 맨 위 줄을 누르면 다시 내려옵니다.
+            if (!_searchShown)
               Positioned(
-                right: 28,
-                bottom: 82,
-                child: _Rail(
-                  card: cardById(cardId),
-                  folded: _folded,
-                  onFold: () => setState(() => _folded = !_folded),
+                left: 0,
+                right: 0,
+                top: 0,
+                height: 24,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => setState(() => _searchShown = true),
                 ),
               ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _pager(int? cardId) {
+    return Stack(
+      children: [
+        PageView.builder(
+          controller: _pages,
+          // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
+          physics: _countdown > 0
+              ? const NeverScrollableScrollPhysics()
+              : const PageScrollPhysics(),
+          itemCount: _slides.length,
+          onPageChanged: _onPage,
+          itemBuilder: (context, i) {
+            final id = _slides[i];
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: id == null
+                  ? _AdCard(
+                      countdown: i == _index ? _countdown : 0,
+                      onSkip: _skip,
+                    )
+                  : ShortCard(
+                      card: cardById(id),
+                      onSources: () => showSourceSheet(context, cardById(id)),
+                    ),
+            );
+          },
+        ),
+        if (cardId != null)
+          Positioned(
+            right: 28,
+            bottom: 82,
+            child: _Rail(
+              card: cardById(cardId),
+              folded: _folded,
+              onFold: () => setState(() => _folded = !_folded),
+            ),
+          ),
+      ],
     );
   }
 }
