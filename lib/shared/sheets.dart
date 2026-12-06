@@ -108,7 +108,6 @@ Future<bool> confirmSheet(
 /// 로그인이 필요한 기능을 누르면 확인합니다. 로그인 상태면 true.
 Future<bool> requireLogin(BuildContext context, WidgetRef ref) async {
   if (ref.read(sessionProvider).loggedIn) return true;
-  final session = ref.read(sessionProvider.notifier);
   final ok = await showAppSheet<bool>(
     context,
     (context) => _SheetBody(
@@ -119,9 +118,18 @@ Future<bool> requireLogin(BuildContext context, WidgetRef ref) async {
       onConfirm: () => Navigator.pop(context, true),
     ),
   );
-  if (ok != true) return false;
-  session.logIn();
-  return true;
+  if (ok != true || !context.mounted) return false;
+  return signInWithToast(context, ref);
+}
+
+/// Google 로그인 창을 띄우고, 실패하면 안내합니다. 로그인하면 true.
+Future<bool> signInWithToast(BuildContext context, WidgetRef ref) async {
+  try {
+    return await ref.read(sessionProvider.notifier).logIn();
+  } catch (_) {
+    if (context.mounted) showToast(context, '로그인하지 못했어요. 잠시 뒤에 다시 해 주세요');
+    return false;
+  }
 }
 
 /// 이름만 받는 시트(새 그룹, 이름 바꾸기).
@@ -186,14 +194,14 @@ class _NameSheetState extends State<_NameSheet> {
 }
 
 /// "어느 그룹에 담을까요?"
-Future<void> groupPickerSheet(BuildContext context, int cardId) {
+Future<void> groupPickerSheet(BuildContext context, String cardId) {
   return showAppSheet<void>(context, (context) => _GroupPicker(cardId));
 }
 
 class _GroupPicker extends ConsumerStatefulWidget {
   const _GroupPicker(this.cardId);
 
-  final int cardId;
+  final String cardId;
 
   @override
   ConsumerState<_GroupPicker> createState() => _GroupPickerState();

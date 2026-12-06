@@ -28,7 +28,7 @@ class TriviaCard {
     this.newLabel,
   });
 
-  final int id;
+  final String id;
   final String title;
   final List<String> categories;
   final String oneLine;
@@ -44,6 +44,62 @@ class TriviaCard {
   /// 새로 올라온 카드의 "방금" 같은 표시.
   final String? newLabel;
 
+  /// 서버 카드 목록/상세 응답(JSON)을 카드로 바꿉니다. [categoryNames]는 카테고리 id → 이름.
+  factory TriviaCard.fromJson(
+    Map<String, dynamic> json,
+    Map<int, String> categoryNames, {
+    String? body,
+  }) {
+    List<String> paragraphs(String? text) => [
+      for (final p in (text ?? '').split('\n'))
+        if (p.trim().isNotEmpty) p.trim(),
+    ];
+    final summary = [
+      for (final line in (json['summary'] as List? ?? const []))
+        if ('$line'.trim().isNotEmpty) '$line',
+    ];
+    final created = DateTime.tryParse('${json['createdAt']}');
+    final categoryId = json['categoryId'] as int?;
+    return TriviaCard(
+      id: '${json['id']}',
+      title: '${json['title']}',
+      categories: [categoryNames[categoryId] ?? '기타'],
+      oneLine: summary.isEmpty ? '' : summary.first,
+      summary: summary,
+      shortBody: paragraphs(json['shortBody'] as String?),
+      point: '${json['point'] ?? ''}',
+      body: paragraphs(body ?? json['shortBody'] as String?),
+      // 서버 응답에 출처가 아직 없습니다.
+      sources: const [],
+      views: (json['viewCount'] as num?)?.toInt() ?? 0,
+      likes: (json['likeCount'] as num?)?.toInt() ?? 0,
+      newLabel: _newLabel(created),
+    );
+  }
+
+  /// 카드를 아직 못 받았을 때 보여 주는 빈 카드.
+  factory TriviaCard.placeholder(String id) => TriviaCard(
+    id: id,
+    title: '카드를 불러오는 중이에요',
+    categories: const ['기타'],
+    oneLine: '',
+    summary: const [],
+    shortBody: const [],
+    point: '',
+    body: const [],
+    sources: const [],
+    views: 0,
+    likes: 0,
+  );
+
+  static String? _newLabel(DateTime? created) {
+    if (created == null) return null;
+    final age = DateTime.now().difference(created);
+    if (age.inMinutes < 60) return '방금';
+    if (age.inHours < 24) return '오늘';
+    return null;
+  }
+
   String get category => categories.first;
   String get categoryLine => categories.join(' · ');
   String get preview => summary.join(' ');
@@ -54,16 +110,16 @@ class CardGroup {
 
   final int id;
   final String name;
-  final List<int> cardIds;
+  final List<String> cardIds;
 
-  CardGroup copyWith({String? name, List<int>? cardIds}) =>
+  CardGroup copyWith({String? name, List<String>? cardIds}) =>
       CardGroup(id, name ?? this.name, cardIds ?? this.cardIds);
 }
 
 class ViewedEntry {
   const ViewedEntry(this.cardId, this.at);
 
-  final int cardId;
+  final String cardId;
   final DateTime at;
 }
 
@@ -84,7 +140,7 @@ class Question {
   /// 정답. 첫 번째를 대표 정답으로 보여 줍니다.
   final List<String> answers;
   final String explanation;
-  final int? cardId;
+  final String? cardId;
   final bool isOx;
 
   String get answer => answers.first;
@@ -141,5 +197,5 @@ class Inquiry {
   final String text;
   final InquiryStatus status;
   final String? reply;
-  final int? cardId;
+  final String? cardId;
 }

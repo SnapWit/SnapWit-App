@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models.dart';
-import '../../data/sample_data.dart';
+import '../../data/card_registry.dart';
 import '../../shared/card_actions.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';

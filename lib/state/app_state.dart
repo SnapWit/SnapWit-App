@@ -1,10 +1,13 @@
-/// 앱 전체가 함께 쓰는 상태. 서버가 붙기 전까지는 메모리에만 둡니다.
+/// 앱 전체가 함께 쓰는 상태. 로그인과 좋아요는 서버에 있고, 나머지는 서버가 붙기 전까지 메모리에만 둡니다.
 library;
+
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
 import '../data/sample_data.dart';
+import 'api_providers.dart';
 
 /// 기록 보관 기간과 개수.
 const historyKeepDays = 90;
@@ -12,7 +15,7 @@ const historyKeepCount = 500;
 
 class Session {
   const Session({
-    this.loggedIn = true,
+    this.loggedIn = false,
     this.paused = false,
     this.darkMode = false,
   });
@@ -36,9 +39,36 @@ class SessionNotifier extends Notifier<Session> {
   @override
   Session build() => const Session();
 
-  /// 실제 Google 로그인은 아직 연결하지 않았습니다.
-  void logIn() => state = state.copyWith(loggedIn: true);
-  void logOut() => state = state.copyWith(loggedIn: false);
+  /// 앱을 켤 때 저장해 둔 토큰으로 로그인 상태를 되살립니다.
+  Future<void> restore() async {
+    if (await ref.read(authServiceProvider).restore()) {
+      state = state.copyWith(loggedIn: true);
+      unawaited(ref.read(libraryProvider.notifier).syncLikes());
+    }
+  }
+
+  /// Google 로그인. 사용자가 창을 닫으면 false, 실패하면 예외를 던집니다.
+  Future<bool> logIn() async {
+    final ok = await ref.read(authServiceProvider).signIn();
+    if (ok) {
+      state = state.copyWith(loggedIn: true);
+      unawaited(ref.read(libraryProvider.notifier).syncLikes());
+    }
+    return ok;
+  }
+
+  Future<void> logOut() async {
+    state = state.copyWith(loggedIn: false);
+    ref.read(libraryProvider.notifier).forgetLikes();
+    await ref.read(authServiceProvider).signOut();
+  }
+
+  /// 토큰을 다시 받지 못했을 때.
+  void expired() {
+    state = state.copyWith(loggedIn: false);
+    ref.read(libraryProvider.notifier).forgetLikes();
+  }
+
   void setPaused(bool value) => state = state.copyWith(paused: value);
   void setDarkMode(bool value) => state = state.copyWith(darkMode: value);
 }
@@ -50,29 +80,48 @@ final sessionProvider = NotifierProvider<SessionNotifier, Session>(
 class Library {
   const Library(this.liked, this.groups);
 
-  final List<int> liked;
+  final List<String> liked;
   final List<CardGroup> groups;
 
-  bool bookmarked(int cardId) => groups.any((g) => g.cardIds.contains(cardId));
+  bool bookmarked(String cardId) => groups.any((g) => g.cardIds.contains(cardId));
 }
 
 class LibraryNotifier extends Notifier<Library> {
   @override
-  Library build() => const Library(
-    [0],
-    [
-      CardGroup(1, '나중에 읽기', [3, 4, 5, 6]),
-      CardGroup(2, '과학', [0, 1, 5, 7]),
-      CardGroup(3, '시험 대비', [2, 4, 6]),
-    ],
-  );
+  // TODO: 그룹도 서버(/me/groups)로 옮깁니다. 지금은 이 기기 메모리에만 있습니다.
+  Library build() => const Library([], []);
 
-  void toggleLike(int cardId) {
-    final liked = state.liked.contains(cardId)
-        ? [...state.liked.where((id) => id != cardId)]
-        : [...state.liked, cardId];
-    state = Library(liked, state.groups);
+  void _setLiked(String cardId, bool liked) {
+    final rest = [...state.liked.where((id) => id != cardId)];
+    state = Library(liked ? [...rest, cardId] : rest, state.groups);
   }
+
+  /// 화면에 먼저 반영하고 서버에 알립니다. 서버가 실패하면 되돌리고 false를 돌려줍니다.
+  Future<bool> toggleLike(String cardId) async {
+    final api = ref.read(cardApiProvider);
+    final was = state.liked.contains(cardId);
+    _setLiked(cardId, !was);
+    try {
+      await (was ? api.unlike(cardId) : api.like(cardId));
+      return true;
+    } catch (_) {
+      _setLiked(cardId, was);
+      return false;
+    }
+  }
+
+  /// 로그인한 뒤 서버의 좋아요 목록을 가져옵니다.
+  Future<void> syncLikes() async {
+    try {
+      final cards = await ref.read(cardApiProvider).myLikes();
+      state = Library([for (final c in cards) c.id], state.groups);
+    } catch (_) {
+      // 다음에 다시 가져옵니다.
+    }
+  }
+
+  /// 로그아웃하면 이 기기에서 좋아요 표시를 지웁니다(서버에는 남아 있어요).
+  void forgetLikes() => state = Library(const [], state.groups);
 
   void _groups(List<CardGroup> groups) => state = Library(state.liked, groups);
 
@@ -93,7 +142,7 @@ class LibraryNotifier extends Notifier<Library> {
       _groups([...state.groups.where((g) => g.id != id)]);
 
   /// 카드가 담길 그룹을 [groupIds]로 맞춥니다.
-  void setCardGroups(int cardId, Set<int> groupIds) => _groups([
+  void setCardGroups(String cardId, Set<int> groupIds) => _groups([
     for (final g in state.groups)
       g.copyWith(
         cardIds: groupIds.contains(g.id)
@@ -102,7 +151,7 @@ class LibraryNotifier extends Notifier<Library> {
       ),
   ]);
 
-  void removeFromGroup(int groupId, int cardId) => _groups([
+  void removeFromGroup(int groupId, String cardId) => _groups([
     for (final g in state.groups)
       g.id == groupId
           ? g.copyWith(cardIds: [...g.cardIds.where((c) => c != cardId)])
@@ -122,19 +171,12 @@ DateTime _daysAgo(int days, int hour, int minute) {
 /// 본 정보. 최신 것이 앞입니다.
 class ViewedNotifier extends Notifier<List<ViewedEntry>> {
   @override
-  List<ViewedEntry> build() => [
-    ViewedEntry(0, DateTime.now()),
-    ViewedEntry(1, _daysAgo(1, 21, 12)),
-    ViewedEntry(2, _daysAgo(1, 8, 30)),
-    ViewedEntry(3, _daysAgo(3, 16, 5)),
-    ViewedEntry(4, _daysAgo(3, 11, 20)),
-    ViewedEntry(5, _daysAgo(4, 19, 48)),
-    ViewedEntry(6, _daysAgo(5, 13, 2)),
-    ViewedEntry(7, _daysAgo(7, 10, 15)),
-  ];
+  // TODO: 서버 기록(GET /me/history)을 불러와 이어 붙입니다. 지금은 이번 실행에서 본 것만 있습니다.
+  List<ViewedEntry> build() => [];
 
-  void record(int cardId) {
+  void record(String cardId) {
     if (!ref.read(sessionProvider).recording) return;
+    unawaited(ref.read(cardApiProvider).addHistory(cardId));
     final now = DateTime.now();
     final oldest = now.subtract(const Duration(days: historyKeepDays));
     state = [

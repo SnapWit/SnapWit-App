@@ -6,10 +6,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../data/models.dart';
-import '../../data/sample_data.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/load_failed.dart';
 import '../../shared/search_pill.dart';
 import '../../shared/widgets.dart';
+import '../../state/api_providers.dart';
 import '../../state/app_state.dart';
 import 'short_card.dart';
 import 'source_sheet.dart';
@@ -29,16 +30,52 @@ List<int?> shortsSlides(int cardCount) {
   return slides;
 }
 
-class ShortsScreen extends ConsumerStatefulWidget {
+/// 서버에서 숏츠 카드를 받아 와 [_ShortsPager]에 넘깁니다.
+class ShortsScreen extends ConsumerWidget {
   const ShortsScreen({super.key});
 
   @override
-  ConsumerState<ShortsScreen> createState() => _ShortsScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(shortsFeedProvider)
+        .when(
+          data: (cards) => cards.isEmpty
+              ? const Scaffold(
+                  body: SafeArea(
+                    child: EmptyNote(
+                      '아직 카드가 없어요',
+                      message: '새 카드가 올라오면 여기서 볼 수 있어요.',
+                      icon: AppIcons.cards,
+                    ),
+                  ),
+                )
+              : _ShortsPager(cards: cards),
+          loading: () => const Scaffold(body: Loading()),
+          error: (_, _) => Scaffold(
+            body: SafeArea(
+              child: LoadFailed(
+                onRetry: () => ref.invalidate(shortsFeedProvider),
+              ),
+            ),
+          ),
+        );
+  }
 }
 
-class _ShortsScreenState extends ConsumerState<ShortsScreen> {
+class _ShortsPager extends ConsumerStatefulWidget {
+  const _ShortsPager({required this.cards});
+
+  final List<TriviaCard> cards;
+
+  @override
+  ConsumerState<_ShortsPager> createState() => _ShortsScreenState();
+}
+
+class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   final _pages = PageController();
-  final _slides = shortsSlides(cards.length);
+
+  /// 값은 `widget.cards`의 번호이고, null은 광고 카드입니다.
+  late final _slides = shortsSlides(widget.cards.length);
   final _skippedAds = <int>{};
   var _index = 0;
   var _folded = false;
@@ -62,9 +99,11 @@ class _ShortsScreenState extends ConsumerState<ShortsScreen> {
   }
 
   void _record(int index) {
-    final cardId = _slides[index];
-    if (mounted && cardId != null) {
-      ref.read(viewedProvider.notifier).record(cardId);
+    final slot = _slides[index];
+    if (mounted && slot != null) {
+      final card = widget.cards[slot];
+      ref.read(viewedProvider.notifier).record(card.id);
+      ref.read(cardApiProvider).markViewed(card.id);
     }
   }
 
@@ -160,8 +199,9 @@ class _ShortsScreenState extends ConsumerState<ShortsScreen> {
                       onSkip: _skip,
                     )
                   : ShortCard(
-                      card: cardById(id),
-                      onSources: () => showSourceSheet(context, cardById(id)),
+                      card: widget.cards[id],
+                      onSources: () =>
+                          showSourceSheet(context, widget.cards[id]),
                     ),
             );
           },
@@ -171,7 +211,7 @@ class _ShortsScreenState extends ConsumerState<ShortsScreen> {
             right: 28,
             bottom: 82,
             child: _Rail(
-              card: cardById(cardId),
+              card: widget.cards[cardId],
               folded: _folded,
               onFold: () => setState(() => _folded = !_folded),
             ),

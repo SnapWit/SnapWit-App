@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models.dart';
-import '../../data/sample_data.dart';
+import '../../data/card_registry.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/load_failed.dart';
 import '../../shared/summary_block.dart';
 import '../../shared/widgets.dart';
+import '../../state/api_providers.dart';
 import '../../state/app_state.dart';
 
 class CardDetailScreen extends ConsumerStatefulWidget {
   const CardDetailScreen({super.key, required this.cardId});
 
-  final int cardId;
+  final String cardId;
 
   @override
   ConsumerState<CardDetailScreen> createState() => _CardDetailScreenState();
@@ -23,13 +25,28 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
     super.initState();
     // 화면을 만든 뒤에 본 정보에 쌓습니다.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(viewedProvider.notifier).record(widget.cardId);
+      if (!mounted) return;
+      ref.read(viewedProvider.notifier).record(widget.cardId);
+      ref.read(cardApiProvider).markViewed(widget.cardId);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final card = cardById(widget.cardId);
+    // 목록에서 받아 둔 카드를 먼저 보여 주고, 상세(본문)가 오면 바꿉니다.
+    final detail = ref.watch(cardDetailProvider(widget.cardId));
+    final card = detail.value ?? knownCard(widget.cardId);
+    if (card == null) {
+      return Scaffold(
+        backgroundColor: AppColors.card,
+        appBar: SubBar(),
+        body: detail.hasError
+            ? LoadFailed(
+                onRetry: () => ref.invalidate(cardDetailProvider(widget.cardId)),
+              )
+            : const Loading(),
+      );
+    }
     final library = ref.watch(libraryProvider);
     final loggedIn = ref.watch(sessionProvider).loggedIn;
     final liked = loggedIn && library.liked.contains(card.id);

@@ -13,15 +13,22 @@ import 'sheets.dart';
 import 'widgets.dart';
 import '../state/app_state.dart';
 
-void openCard(BuildContext context, int cardId) =>
+void openCard(BuildContext context, String cardId) =>
     context.push(Routes.card(cardId));
 
-Future<void> toggleLike(BuildContext context, WidgetRef ref, int cardId) async {
+Future<void> toggleLike(
+  BuildContext context,
+  WidgetRef ref,
+  String cardId,
+) async {
   final library = ref.read(libraryProvider.notifier);
-  if (await requireLogin(context, ref)) library.toggleLike(cardId);
+  if (!await requireLogin(context, ref)) return;
+  if (!await library.toggleLike(cardId) && context.mounted) {
+    showToast(context, '좋아요를 저장하지 못했어요. 잠시 뒤에 다시 해 주세요');
+  }
 }
 
-Future<void> bookmark(BuildContext context, WidgetRef ref, int cardId) async {
+Future<void> bookmark(BuildContext context, WidgetRef ref, String cardId) async {
   if (!await requireLogin(context, ref) || !context.mounted) return;
   await groupPickerSheet(context, cardId);
 }
@@ -32,7 +39,7 @@ Future<void> shareCard(TriviaCard card) async {
   );
 }
 
-void reportCard(BuildContext context, int cardId) =>
+void reportCard(BuildContext context, String cardId) =>
     context.push(Routes.inquiry(cardId: cardId));
 
 Future<void> openSource(BuildContext context, CardSource source) async {

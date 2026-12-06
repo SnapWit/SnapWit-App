@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
-import '../../data/sample_data.dart';
+import '../../data/card_registry.dart';
 import '../../shared/card_actions.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
@@ -26,7 +26,7 @@ class GroupScreen extends ConsumerWidget {
         ? null
         : library.groups.where((g) => '${g.id}' == groupId).firstOrNull;
     final name = liked ? '좋아요' : group?.name ?? '그룹';
-    final ids = liked ? library.liked : group?.cardIds ?? const <int>[];
+    final ids = liked ? library.liked : group?.cardIds ?? const <String>[];
 
     Future<void> rename() async {
       final notifier = ref.read(libraryProvider.notifier);

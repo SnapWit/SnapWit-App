@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
-import '../../data/sample_data.dart';
+import '../../shared/load_failed.dart';
 import '../../shared/search_pill.dart';
 import '../../shared/widgets.dart';
+import '../../state/api_providers.dart';
 import '../../state/app_state.dart';
 import '../home/card_lists.dart';
 
@@ -19,14 +22,30 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _query = TextEditingController();
 
+  /// 타자를 칠 때마다 서버를 부르지 않도록, 잠시 멈추면 이 낱말로 찾습니다.
+  Timer? _wait;
+  var _term = '';
+
+  void _typed() {
+    _wait?.cancel();
+    _wait = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _term = _query.text.trim());
+    });
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    _wait?.cancel();
     _query.dispose();
     super.dispose();
   }
 
   void _search(String term) {
-    setState(() => _query.text = term);
+    setState(() {
+      _query.text = term;
+      _term = term.trim();
+    });
     _remember(term);
   }
 
@@ -38,7 +57,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final term = _query.text.trim().toLowerCase();
+    final typed = _query.text.trim();
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -46,7 +65,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         title: SearchPill(
           controller: _query,
           autofocus: true,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => _typed(),
           onSubmitted: _remember,
         ),
         actions: [
@@ -57,21 +76,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(width: 6),
         ],
       ),
-      body: term.isEmpty ? _start() : _results(term),
+      body: typed.isEmpty ? _start() : _results(_term.isEmpty ? typed : _term),
     );
   }
 
   Widget _results(String term) {
-    final found = [
-      ...cards.where(
-        (c) => [
-          c.title,
-          c.categoryLine,
-          c.preview,
-          c.keyword ?? '',
-        ].any((t) => t.toLowerCase().contains(term)),
-      ),
-    ];
+    final result = ref.watch(searchResultsProvider(term));
+    final found = result.value;
+    if (found == null) {
+      return result.hasError
+          ? LoadFailed(
+              onRetry: () => ref.invalidate(searchResultsProvider(term)),
+            )
+          : const Loading();
+    }
     if (found.isEmpty) {
       return const SingleChildScrollView(
         child: EmptyNote(

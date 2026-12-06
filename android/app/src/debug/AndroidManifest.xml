@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 개발 중 PC 서버(http://10.0.2.2:8080)에 붙기 위한 것. 출시 빌드에는 들어가지 않습니다. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

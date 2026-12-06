@@ -100,7 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       over(
         '/card/:id',
-        (s) => CardDetailScreen(cardId: int.parse(s.pathParameters['id']!)),
+        (s) => CardDetailScreen(cardId: s.pathParameters['id']!),
       ),
       over(Routes.search, (_) => const SearchScreen()),
       over(Routes.quiz, (_) => const QuizScreen()),
@@ -108,7 +108,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       over(Routes.sourceSettings, (_) => const SourcesScreen()),
       over('/inquiry', (s) {
         final card = s.uri.queryParameters['card'];
-        return InquiryScreen(cardId: card == null ? null : int.parse(card));
+        return InquiryScreen(cardId: card);
       }),
     ],
   );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
 
@@ -38,7 +39,7 @@ class GuestRecord extends ConsumerWidget {
               icon: AppIcons.googleLogo,
               height: AppDimens.buttonHeight,
               expand: false,
-              onPressed: ref.read(sessionProvider.notifier).logIn,
+              onPressed: () => signInWithToast(context, ref),
             ),
           ],
         ),

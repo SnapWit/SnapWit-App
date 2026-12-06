@@ -8,6 +8,8 @@ import 'package:snapwit/features/shorts/shorts_screen.dart';
 import 'package:snapwit/shared/format.dart';
 import 'package:snapwit/state/app_state.dart';
 
+import 'fake_api.dart';
+
 /// 테스트에서는 글꼴을 내려받지 않고 시스템 글꼴을 씁니다.
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
@@ -16,8 +18,9 @@ Future<ProviderContainer> pumpApp(
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
-  final container = ProviderContainer();
+  final container = ProviderContainer(overrides: apiOverrides());
   addTearDown(container.dispose);
+  await container.read(sessionProvider.notifier).logIn();
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const SnapWitApp()),
   );
@@ -63,7 +66,7 @@ void main() {
     for (final loggedIn in [true, false]) {
       testWidgets('모든 화면이 오류 없이 열린다 $size 로그인 $loggedIn', (tester) async {
         final container = await pumpApp(tester, size: size);
-        if (!loggedIn) container.read(sessionProvider.notifier).logOut();
+        if (!loggedIn) await container.read(sessionProvider.notifier).logOut();
         final router = container.read(routerProvider);
         for (final route in [
           Routes.home,
@@ -80,12 +83,12 @@ void main() {
           Routes.inquiries,
           Routes.licenses,
           Routes.privacy,
-          Routes.card(0),
+          Routes.card('card-0'),
           Routes.search,
           Routes.quiz,
           Routes.interests,
           Routes.sourceSettings,
-          Routes.inquiry(cardId: 0),
+          Routes.inquiry(cardId: 'card-0'),
         ]) {
           router.go(route);
           await tester.pumpAndSettle();
@@ -104,28 +107,29 @@ void main() {
 
   testWidgets('게스트가 좋아요를 누르면 로그인 안내가 뜬다', (tester) async {
     final container = await pumpApp(tester);
-    container.read(sessionProvider.notifier).logOut();
-    container.read(routerProvider).push(Routes.card(1));
+    await container.read(sessionProvider.notifier).logOut();
+    container.read(routerProvider).push(Routes.card('card-1'));
     await tester.pumpAndSettle();
 
     await tapText(tester, '좋아요');
     expect(find.text('로그인 후 쓸 수 있어요'), findsOneWidget);
-    expect(container.read(libraryProvider).liked, isNot(contains(1)));
+    expect(container.read(libraryProvider).liked, isNot(contains('card-1')));
 
     await tapText(tester, 'Google로 연동');
-    expect(container.read(libraryProvider).liked, contains(1));
+    expect(container.read(libraryProvider).liked, contains('card-1'));
   });
 
   testWidgets('북마크는 그룹을 골라 담는다', (tester) async {
     final container = await pumpApp(tester);
-    container.read(routerProvider).push(Routes.card(2));
+    container.read(libraryProvider.notifier).addGroup('과학');
+    container.read(routerProvider).push(Routes.card('card-2'));
     await tester.pumpAndSettle();
 
     await tapText(tester, '북마크');
     await tapText(tester, '과학');
     await tapText(tester, '완료');
-    final science = container.read(libraryProvider).groups[1];
-    expect(science.cardIds, contains(2));
+    final science = container.read(libraryProvider).groups.first;
+    expect(science.cardIds, contains('card-2'));
   });
 
   testWidgets('퀴즈 5문제를 풀고 광고를 보면 10문제가 더 열린다', (tester) async {
@@ -189,25 +193,27 @@ void main() {
     expect(find.text('최근 검색'), findsOneWidget);
   });
 
-  test('기록 일시정지와 게스트는 본 정보를 쌓지 않는다', () {
-    final container = ProviderContainer();
+  test('기록 일시정지와 게스트는 본 정보를 쌓지 않는다', () async {
+    final container = ProviderContainer(overrides: apiOverrides());
     addTearDown(container.dispose);
     final viewed = container.read(viewedProvider.notifier)..clear();
 
     container.read(sessionProvider.notifier).setPaused(true);
-    viewed.record(1);
-    container.read(sessionProvider.notifier)
-      ..setPaused(false)
-      ..logOut();
-    viewed.record(1);
+    viewed.record('card-1');
+    container.read(sessionProvider.notifier).setPaused(false);
+    await container.read(sessionProvider.notifier).logOut();
+    viewed.record('card-1');
     expect(container.read(viewedProvider), isEmpty);
 
-    container.read(sessionProvider.notifier).logIn();
+    await container.read(sessionProvider.notifier).logIn();
     viewed
-      ..record(1)
-      ..record(2)
-      ..record(1);
-    expect(container.read(viewedProvider).map((e) => e.cardId), [1, 2]);
+      ..record('card-1')
+      ..record('card-2')
+      ..record('card-1');
+    expect(container.read(viewedProvider).map((e) => e.cardId), [
+      'card-1',
+      'card-2',
+    ]);
   });
 
   test('출처 도메인은 형식과 중복을 확인한다', () {
