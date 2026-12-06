@@ -38,6 +38,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         Opacity(opacity: seen.contains(card.id) ? 0.78 : 1, child: child);
 
     return Scaffold(
+      // 탭 화면의 앱바는 내용 없이 빈 바로 둡니다.
+      appBar: AppBar(),
       // 당겨서 새로고침하면 추천 카드가 바뀝니다.
       body: SafeArea(
         bottom: false,

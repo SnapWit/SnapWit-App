@@ -43,6 +43,8 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     return Scaffold(
+      // 탭 화면의 앱바는 내용 없이 빈 바로 둡니다.
+      appBar: AppBar(),
       body: SafeArea(
         bottom: false,
         child: session.loggedIn

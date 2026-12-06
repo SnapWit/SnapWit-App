@@ -15,6 +15,8 @@ class SettingsScreen extends ConsumerWidget {
     void go(String route) => context.push(route);
 
     return Scaffold(
+      // 탭 화면의 앱바는 내용 없이 빈 바로 둡니다.
+      appBar: AppBar(),
       body: SafeArea(
         bottom: false,
         child: ListView(
