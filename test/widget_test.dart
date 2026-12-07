@@ -14,11 +14,15 @@ import 'fake_api.dart';
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   Size size = const Size(390, 844),
+  bool empty = false,
+  List<String>? log,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
-  final container = ProviderContainer(overrides: apiOverrides());
+  final container = ProviderContainer(
+    overrides: apiOverrides(empty: empty, log: log),
+  );
   addTearDown(container.dispose);
   await container.read(sessionProvider.notifier).logIn();
   await tester.pumpWidget(
@@ -192,6 +196,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('최근 검색'), findsOneWidget);
   });
+
+  for (final empty in [true, false]) {
+    testWidgets('당겨서 새로고침하면 서버에서 다시 받는다 빈 목록 $empty', (tester) async {
+      final log = <String>[];
+      final container = await pumpApp(tester, empty: empty, log: log);
+      final router = container.read(routerProvider);
+
+      Future<void> pull(String path) async {
+        int calls() => log.where((p) => p.endsWith(path)).length;
+        final before = calls();
+        await tester.flingFrom(
+          const Offset(195, 250),
+          const Offset(0, 400),
+          1000,
+        );
+        await tester.pumpAndSettle();
+        expect(calls(), greaterThan(before), reason: path);
+        expect(tester.takeException(), isNull);
+      }
+
+      await pull('/cards');
+      router.push('${Routes.cardList}?kind=hot');
+      await tester.pumpAndSettle();
+      await pull('/cards/trending');
+
+      router.push(Routes.search);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '문어');
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await pull('/cards/search');
+
+      router.go(Routes.shorts);
+      await tester.pumpAndSettle();
+      await pull('/cards');
+    });
+  }
 
   test('기록 일시정지와 게스트는 본 정보를 쌓지 않는다', () async {
     final container = ProviderContainer(overrides: apiOverrides());

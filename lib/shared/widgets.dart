@@ -675,7 +675,12 @@ class EmptyNote extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              AppIcon(icon!, size: 36, color: AppColors.dashed),
+              // 카드 묶음 아이콘은 앞 카드가 왼쪽으로 치우쳐 있어(256 중 16),
+              // 눈에 가운데로 보이도록 그만큼 오른쪽으로 옮깁니다.
+              Transform.translate(
+                offset: Offset(icon == AppIcons.cards ? 36 * 16 / 256 : 0, 0),
+                child: AppIcon(icon!, size: 36, color: AppColors.dashed),
+              ),
               const SizedBox(height: 8),
             ],
             Text(title, style: ts(14, weight: FontWeight.w700)),

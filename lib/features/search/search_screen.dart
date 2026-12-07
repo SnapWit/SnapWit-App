@@ -80,30 +80,47 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  Future<void> _reload(String term) async {
+    try {
+      ref.invalidate(searchResultsProvider(term));
+      await ref.read(searchResultsProvider(term).future);
+    } catch (_) {
+      // 실패하면 이전 화면이 그대로 남습니다.
+    }
+  }
+
   Widget _results(String term) {
     final result = ref.watch(searchResultsProvider(term));
     final found = result.value;
     if (found == null) {
       return result.hasError
-          ? LoadFailed(
-              onRetry: () => ref.invalidate(searchResultsProvider(term)),
+          ? CenteredState(
+              onRefresh: () => _reload(term),
+              child: LoadFailed(
+                onRetry: () => ref.invalidate(searchResultsProvider(term)),
+              ),
             )
           : const Loading();
     }
     if (found.isEmpty) {
-      return const SingleChildScrollView(
-        child: EmptyNote(
+      return CenteredState(
+        onRefresh: () => _reload(term),
+        child: const EmptyNote(
           '검색 결과가 없어요',
           message: '다른 낱말로 찾아 보세요.',
           icon: AppIcons.search,
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        ListCard(children: [for (final c in found) DescribedRow(c)]),
-      ],
+    return RefreshIndicator(
+      onRefresh: () => _reload(term),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(14),
+        children: [
+          ListCard(children: [for (final c in found) DescribedRow(c)]),
+        ],
+      ),
     );
   }
 

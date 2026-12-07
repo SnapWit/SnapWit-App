@@ -30,6 +30,8 @@ class ShortCard extends StatelessWidget {
                 stops: [0, 1 - 30 / bounds.height, 1],
               ).createShader(bounds),
               child: SingleChildScrollView(
+                // 내용이 짧아도 당겨서 새로고침할 수 있게 합니다.
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

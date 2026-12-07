@@ -31,6 +31,34 @@ class LoadFailed extends StatelessWidget {
   }
 }
 
+/// 안내를 화면 한가운데에 둡니다. [onRefresh]를 주면 당겨서 새로고침할 수 있습니다.
+class CenteredState extends StatelessWidget {
+  const CenteredState({super.key, required this.child, this.onRefresh});
+
+  final Widget child;
+  final RefreshCallback? onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: box.maxWidth,
+            minHeight: box.maxHeight,
+          ),
+          child: Center(child: child),
+        ),
+      ),
+    );
+    final refresh = onRefresh;
+    return refresh == null
+        ? body
+        : RefreshIndicator(onRefresh: refresh, child: body);
+  }
+}
+
 /// 처음 불러오는 중.
 class Loading extends StatelessWidget {
   const Loading({super.key});

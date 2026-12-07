@@ -36,25 +36,46 @@ class ShortsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> refresh() async {
+      try {
+        ref.invalidate(shortsFeedProvider);
+        await ref.read(shortsFeedProvider.future);
+      } catch (_) {
+        // 실패하면 이전 화면이 그대로 남습니다.
+      }
+    }
+
     return ref
         .watch(shortsFeedProvider)
         .when(
+          skipError: true,
           data: (cards) => cards.isEmpty
-              ? const Scaffold(
+              ? Scaffold(
                   body: SafeArea(
-                    child: EmptyNote(
-                      '아직 카드가 없어요',
-                      message: '새 카드가 올라오면 여기서 볼 수 있어요.',
-                      icon: AppIcons.cards,
+                    child: CenteredState(
+                      onRefresh: refresh,
+                      child: const EmptyNote(
+                        '아직 카드가 없어요',
+                        message: '새 카드가 올라오면 여기서 볼 수 있어요.',
+                        icon: AppIcons.cards,
+                      ),
                     ),
                   ),
                 )
-              : _ShortsPager(cards: cards),
+              // 새로 받은 목록은 첫 카드부터 다시 보여 줍니다.
+              : _ShortsPager(
+                  key: ObjectKey(cards),
+                  cards: cards,
+                  onRefresh: refresh,
+                ),
           loading: () => const Scaffold(body: Loading()),
           error: (_, _) => Scaffold(
             body: SafeArea(
-              child: LoadFailed(
-                onRetry: () => ref.invalidate(shortsFeedProvider),
+              child: CenteredState(
+                onRefresh: refresh,
+                child: LoadFailed(
+                  onRetry: () => ref.invalidate(shortsFeedProvider),
+                ),
               ),
             ),
           ),
@@ -63,9 +84,10 @@ class ShortsScreen extends ConsumerWidget {
 }
 
 class _ShortsPager extends ConsumerStatefulWidget {
-  const _ShortsPager({required this.cards});
+  const _ShortsPager({super.key, required this.cards, required this.onRefresh});
 
   final List<TriviaCard> cards;
+  final RefreshCallback onRefresh;
 
   @override
   ConsumerState<_ShortsPager> createState() => _ShortsScreenState();
@@ -181,30 +203,38 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   Widget _pager(int? cardId) {
     return Stack(
       children: [
-        PageView.builder(
-          controller: _pages,
-          // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
-          physics: _countdown > 0
-              ? const NeverScrollableScrollPhysics()
-              : const PageScrollPhysics(),
-          itemCount: _slides.length,
-          onPageChanged: _onPage,
-          itemBuilder: (context, i) {
-            final id = _slides[i];
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: id == null
-                  ? _AdCard(
-                      countdown: i == _index ? _countdown : 0,
-                      onSkip: _skip,
-                    )
-                  : ShortCard(
-                      card: widget.cards[id],
-                      onSources: () =>
-                          showSourceSheet(context, widget.cards[id]),
-                    ),
-            );
-          },
+        RefreshIndicator(
+          onRefresh: widget.onRefresh,
+          // 가로 PageView는 당길 수 없어, 그 안 카드의 세로 스크롤을 듣습니다.
+          notificationPredicate: (n) => n.depth == 1,
+          child: PageView.builder(
+            controller: _pages,
+            // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
+            physics: _countdown > 0
+                ? const NeverScrollableScrollPhysics()
+                : const PageScrollPhysics(),
+            itemCount: _slides.length,
+            onPageChanged: _onPage,
+            itemBuilder: (context, i) {
+              final id = _slides[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: id == null
+                    ? _AdCard(
+                        countdown: i == _index ? _countdown : 0,
+                        onSkip: _skip,
+                      )
+                    : ShortCard(
+                        card: widget.cards[id],
+                        onSources: () =>
+                            showSourceSheet(context, widget.cards[id]),
+                      ),
+              );
+            },
+          ),
         ),
         if (cardId != null)
           Positioned(

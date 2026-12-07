@@ -35,32 +35,40 @@ List<Map<String, dynamic>> get fakeCards => [
 ];
 
 /// 서버 대신 고정된 답을 돌려주는 가짜 HTTP 클라이언트.
-http.Client fakeHttp() => MockClient((request) async {
-  http.Response json(Object body) => http.Response.bytes(
-    utf8.encode(jsonEncode(body)),
-    200,
-    headers: {'content-type': 'application/json; charset=utf-8'},
-  );
-  final path = request.url.path.replaceFirst('/api/v1', '');
-  if (request.method == 'GET') {
-    if (path == '/categories') {
-      return json([
-        {'id': 1, 'name': '과학'},
-        {'id': 2, 'name': '역사'},
-        {'id': 3, 'name': '동물'},
-      ]);
-    }
-    if (path == '/cards') return json({'items': fakeCards, 'nextCursor': null});
-    if (path == '/me/likes') return json(<Object>[]);
-    if (path.startsWith('/cards/card-') && !path.contains('/', 7)) {
-      final i = int.parse(path.substring('/cards/card-'.length));
-      return json({'card': fakeCard(i), 'body': '본문 첫 문단\n본문 둘째 문단', 'liked': false});
-    }
-    // trending, top-liked, search, related
-    return json(fakeCards);
-  }
-  return http.Response('', 204);
-});
+http.Client fakeHttp({bool empty = false, List<String>? log}) =>
+    MockClient((request) async {
+      log?.add(request.url.path);
+      http.Response json(Object body) => http.Response.bytes(
+        utf8.encode(jsonEncode(body)),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+      final path = request.url.path.replaceFirst('/api/v1', '');
+      if (request.method == 'GET') {
+        if (path == '/categories') {
+          return json([
+            {'id': 1, 'name': '과학'},
+            {'id': 2, 'name': '역사'},
+            {'id': 3, 'name': '동물'},
+          ]);
+        }
+        if (path == '/cards') {
+          return json({'items': empty ? [] : fakeCards, 'nextCursor': null});
+        }
+        if (path == '/me/likes') return json(<Object>[]);
+        if (path.startsWith('/cards/card-') && !path.contains('/', 7)) {
+          final i = int.parse(path.substring('/cards/card-'.length));
+          return json({
+            'card': fakeCard(i),
+            'body': '본문 첫 문단\n본문 둘째 문단',
+            'liked': false,
+          });
+        }
+        // trending, top-liked, search, related
+        return json(empty ? <Object>[] : fakeCards);
+      }
+      return http.Response('', 204);
+    });
 
 class FakeAuth implements AuthService {
   @override
@@ -74,7 +82,11 @@ class FakeAuth implements AuthService {
 }
 
 /// 테스트에서 서버와 구글 로그인을 가짜로 바꿉니다.
-List<Override> apiOverrides() => [
-  apiClientProvider.overrideWithValue(ApiClient(client: fakeHttp())),
+List<Override> apiOverrides({bool empty = false, List<String>? log}) => [
+  apiClientProvider.overrideWithValue(
+    ApiClient(
+      client: fakeHttp(empty: empty, log: log),
+    ),
+  ),
   authServiceProvider.overrideWithValue(FakeAuth()),
 ];
