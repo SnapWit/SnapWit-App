@@ -35,6 +35,21 @@ class CardSource {
   }
 }
 
+/// 카드 그림의 출처 표시. 항목마다 없을 수 있습니다.
+class ImageCredit {
+  const ImageCredit({this.author, this.license, this.sourceUrl});
+
+  final String? author;
+  final String? license;
+  final String? sourceUrl;
+}
+
+/// 빈 글자는 없는 것으로 봅니다.
+String? _text(Object? value) {
+  final text = '${value ?? ''}'.trim();
+  return text.isEmpty ? null : text;
+}
+
 class TriviaCard {
   const TriviaCard({
     required this.id,
@@ -49,6 +64,8 @@ class TriviaCard {
     required this.views,
     required this.likes,
     this.tags = const [],
+    this.imageUrl,
+    this.imageCredit,
     this.keyword,
     this.newLabel,
   });
@@ -67,6 +84,10 @@ class TriviaCard {
 
   /// 상세 응답에만 있습니다.
   final List<String> tags;
+
+  /// 그림이 없거나 깨진 것으로 표시되면 null.
+  final String? imageUrl;
+  final ImageCredit? imageCredit;
   final String? keyword;
 
   /// 새로 올라온 카드의 "방금" 같은 표시.
@@ -90,6 +111,7 @@ class TriviaCard {
     ];
     final created = DateTime.tryParse('${json['createdAt']}');
     final categoryId = json['categoryId'] as int?;
+    final credit = json['imageCredit'] as Map<String, dynamic>?;
     return TriviaCard(
       id: '${json['id']}',
       title: '${json['title']}',
@@ -111,6 +133,14 @@ class TriviaCard {
       views: (json['viewCount'] as num?)?.toInt() ?? 0,
       likes: (json['likeCount'] as num?)?.toInt() ?? 0,
       newLabel: _newLabel(created),
+      imageUrl: _text(json['imageUrl']),
+      imageCredit: credit == null
+          ? null
+          : ImageCredit(
+              author: _text(credit['author']),
+              license: _text(credit['license']),
+              sourceUrl: _text(credit['sourceUrl']),
+            ),
     );
   }
 

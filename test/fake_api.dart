@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
+
 import 'package:flutter_riverpod/misc.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:snapwit/data/api/api_client.dart';
 import 'package:snapwit/data/api/auth_service.dart';
+import 'package:snapwit/shared/card_image.dart';
 import 'package:snapwit/state/api_providers.dart';
 
 const _titles = [
@@ -28,6 +31,15 @@ Map<String, dynamic> fakeCard(int i) => {
   'viewCount': 100 * i,
   'likeCount': 10 * i,
   'createdAt': DateTime.now().toUtc().toIso8601String(),
+  // 1번 카드만 그림이 있습니다.
+  'imageUrl': i == 1 ? 'https://example.test/1.jpg' : null,
+  'imageCredit': i == 1
+      ? {
+          'author': '홍길동',
+          'license': 'CC BY 4.0',
+          'sourceUrl': 'https://example.test/photo',
+        }
+      : null,
 };
 
 List<Map<String, dynamic>> get fakeCards => [
@@ -100,7 +112,16 @@ class FakeAuth implements AuthService {
 }
 
 /// 테스트에서 서버와 구글 로그인을 가짜로 바꿉니다.
-List<Override> apiOverrides({bool empty = false, List<String>? log}) => [
+List<Override> apiOverrides({
+  bool empty = false,
+  List<String>? log,
+  bool brokenImages = false,
+}) => [
+  // 테스트는 그림을 내려받지 않습니다.
+  cardImageBuilderProvider.overrideWithValue(
+    (url, placeholder, error) =>
+        Builder(builder: brokenImages ? error : (_) => Text('그림 $url')),
+  ),
   apiClientProvider.overrideWithValue(
     ApiClient(
       client: fakeHttp(empty: empty, log: log),

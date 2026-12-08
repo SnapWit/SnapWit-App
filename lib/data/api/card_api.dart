@@ -96,6 +96,13 @@ class CardApi {
     } catch (_) {}
   }
 
+  /// 그림을 못 받았다고 알립니다. 실패해도 화면에는 영향이 없습니다.
+  Future<void> reportImage(String id) async {
+    try {
+      await _api.post('/cards/$id/image-report', auth: false);
+    } catch (_) {}
+  }
+
   Future<void> like(String id) => _api.put('/cards/$id/like');
   Future<void> unlike(String id) => _api.delete('/cards/$id/like');
 

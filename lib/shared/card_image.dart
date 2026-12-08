@@ -1,0 +1,100 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/models.dart';
+import '../state/api_providers.dart';
+import 'card_actions.dart';
+import 'widgets.dart';
+
+/// 주소의 그림을 그립니다. [error]는 못 받았을 때 보여 줄 위젯을 만듭니다.
+typedef CardImageBuilder = Widget Function(
+  String url,
+  WidgetBuilder placeholder,
+  WidgetBuilder error,
+);
+
+/// 테스트에서는 네트워크를 쓰지 않도록 이 provider를 바꿉니다.
+final cardImageBuilderProvider = Provider<CardImageBuilder>(
+  (ref) =>
+      (url, placeholder, error) => CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        placeholder: (context, _) => placeholder(context),
+        errorWidget: (context, _, _) => error(context),
+      ),
+);
+
+/// 카드 그림. 그림이 없거나 못 받으면 카드 묶음 아이콘을 보여 줍니다.
+class CardImage extends ConsumerWidget {
+  const CardImage(
+    this.card, {
+    super.key,
+    this.aspectRatio = 16 / 9,
+    this.borderRadius = const BorderRadius.all(
+      Radius.circular(AppDimens.cardRadius),
+    ),
+  });
+
+  final TriviaCard card;
+  final double aspectRatio;
+  final BorderRadius borderRadius;
+
+  /// 깨진 그림은 앱을 켠 동안 카드마다 한 번만 서버에 알립니다.
+  static final reported = <String>{};
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget blank(BuildContext context) => const ColoredBox(
+      color: AppColors.soft,
+      child: Center(
+        child: AppIcon(AppIcons.cards, size: 36, color: AppColors.dashed),
+      ),
+    );
+    final url = card.imageUrl;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: AspectRatio(
+        aspectRatio: aspectRatio,
+        child: url == null
+            ? blank(context)
+            : ref.watch(cardImageBuilderProvider)(url, blank, (context) {
+                if (reported.add(card.id)) {
+                  ref.read(cardApiProvider).reportImage(card.id);
+                }
+                return blank(context);
+              }),
+      ),
+    );
+  }
+}
+
+/// 그림 아래의 "사진: 작가 · 라이선스". 원본 주소가 있으면 눌러서 엽니다.
+class CardImageCredit extends StatelessWidget {
+  const CardImageCredit(this.credit, {super.key});
+
+  final ImageCredit credit;
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = [?credit.author, ?credit.license].join(' · ');
+    final link = Uri.tryParse(credit.sourceUrl ?? '');
+    final web =
+        link != null && (link.isScheme('https') || link.isScheme('http'));
+    if (parts.isEmpty && !web) return const SizedBox.shrink();
+    return InkWell(
+      onTap: web ? () => openLink(context, link) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(
+          parts.isEmpty ? '사진 원본' : '사진: $parts',
+          style: ts(
+            10.5,
+            color: AppColors.secondary,
+            decoration: web ? TextDecoration.underline : null,
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -42,9 +42,12 @@ Future<void> shareCard(TriviaCard card) async {
 void reportCard(BuildContext context, String cardId) =>
     context.push(Routes.inquiry(cardId: cardId));
 
-Future<void> openSource(BuildContext context, CardSource source) async {
+Future<void> openSource(BuildContext context, CardSource source) =>
+    openLink(context, source.url);
+
+Future<void> openLink(BuildContext context, Uri url) async {
   try {
-    if (await launchUrl(source.url, mode: LaunchMode.externalApplication)) {
+    if (await launchUrl(url, mode: LaunchMode.externalApplication)) {
       return;
     }
   } catch (_) {
