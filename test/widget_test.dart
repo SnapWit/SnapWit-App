@@ -7,6 +7,7 @@ import 'package:snapwit/data/models.dart';
 import 'package:snapwit/data/sample_data.dart';
 import 'package:snapwit/features/shorts/shorts_screen.dart';
 import 'package:snapwit/shared/format.dart';
+import 'package:snapwit/shared/markdown_body.dart';
 import 'package:snapwit/state/app_state.dart';
 
 import 'fake_api.dart';
@@ -17,12 +18,13 @@ Future<ProviderContainer> pumpApp(
   Size size = const Size(390, 844),
   bool empty = false,
   List<String>? log,
+  bool markdown = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(
-    overrides: apiOverrides(empty: empty, log: log),
+    overrides: apiOverrides(empty: empty, log: log, markdown: markdown),
   );
   addTearDown(container.dispose);
   await container.read(sessionProvider.notifier).logIn();
@@ -266,6 +268,32 @@ void main() {
     expect(find.text('참고한 출처 2'), findsOneWidget);
     expect(find.text('위키백과'), findsOneWidget);
   });
+
+  testWidgets('카드 상세는 마크다운 본문을 그린다', (tester) async {
+    final container = await pumpApp(tester, markdown: true);
+    container.read(routerProvider).push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+
+    Finder body(String text) => find.text(text, skipOffstage: false);
+    expect(find.byType(MarkdownBody), findsOneWidget);
+    expect(body('왜 세 개일까'), findsOneWidget);
+    expect(body('알아 두세요'), findsOneWidget);
+    expect(find.textContaining('**', skipOffstage: false), findsNothing);
+    final lead = tester.widget<Text>(body('첫 문단은 심장 이야기예요'));
+    final spans = (lead.textSpan! as TextSpan).children!.cast<TextSpan>();
+    final bold = spans.singleWhere((s) => s.text == '심장');
+    expect(bold.style!.backgroundColor, isNotNull);
+  });
+
+  for (final size in const [Size(390, 844), Size(360, 640)]) {
+    testWidgets('숏츠의 마크다운 본문은 넘치지 않는다 $size', (tester) async {
+      await pumpApp(tester, size: size, markdown: true);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      expect(find.text('알아 두세요', skipOffstage: false), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('출처는 글 주소를 열고, 없으면 사이트를 연다', () {
     Uri urlOf(String? link) =>

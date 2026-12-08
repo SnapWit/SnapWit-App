@@ -46,59 +46,70 @@ List<Map<String, dynamic>> get fakeCards => [
   for (var i = 0; i < _titles.length; i++) fakeCard(i),
 ];
 
+/// 마크다운 본문. `markdown: true`이면 모든 카드가 이 본문을 씁니다.
+const fakeMarkdown =
+    '첫 문단은 **심장** 이야기예요\n\n## 왜 세 개일까\n\n보통 문단\n\n> 첫째 알림\n> 둘째 **알림**';
+
 /// 서버 대신 고정된 답을 돌려주는 가짜 HTTP 클라이언트.
-http.Client fakeHttp({bool empty = false, List<String>? log}) =>
-    MockClient((request) async {
-      log?.add(request.url.path);
-      http.Response json(Object body) => http.Response.bytes(
-        utf8.encode(jsonEncode(body)),
-        200,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      );
-      final path = request.url.path.replaceFirst('/api/v1', '');
-      if (request.method == 'GET') {
-        if (path == '/categories') {
-          return json([
-            {'id': 1, 'name': '과학'},
-            {'id': 2, 'name': '역사'},
-            {'id': 3, 'name': '동물'},
-          ]);
-        }
-        if (path == '/cards') {
-          return json({'items': empty ? [] : fakeCards, 'nextCursor': null});
-        }
-        if (path == '/me/likes') return json(<Object>[]);
-        if (path.startsWith('/cards/card-') && !path.contains('/', 7)) {
-          final i = int.parse(path.substring('/cards/card-'.length));
-          return json({
-            'card': fakeCard(i),
-            'body': '본문 첫 문단\n본문 둘째 문단',
-            'liked': false,
-            // 마지막 카드는 출처와 태그가 없습니다.
-            'tags': i == 7 ? <String>[] : ['바다', '생물'],
-            'sources': i == 7
-                ? <Object>[]
-                : [
-                    {
-                      'name': '위키백과',
-                      'domain': 'ko.wikipedia.org',
-                      'url': 'https://ko.wikipedia.org/wiki/test',
-                      'title': '문서',
-                    },
-                    {
-                      'name': 'nasa',
-                      'domain': 'nasa.gov',
-                      'url': null,
-                      'title': null,
-                    },
-                  ],
-          });
-        }
-        // trending, top-liked, search, related
-        return json(empty ? <Object>[] : fakeCards);
-      }
-      return http.Response('', 204);
-    });
+http.Client fakeHttp({
+  bool empty = false,
+  List<String>? log,
+  bool markdown = false,
+}) => MockClient((request) async {
+  log?.add(request.url.path);
+  http.Response json(Object body) => http.Response.bytes(
+    utf8.encode(jsonEncode(body)),
+    200,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+  final path = request.url.path.replaceFirst('/api/v1', '');
+  if (request.method == 'GET') {
+    if (path == '/categories') {
+      return json([
+        {'id': 1, 'name': '과학'},
+        {'id': 2, 'name': '역사'},
+        {'id': 3, 'name': '동물'},
+      ]);
+    }
+    if (path == '/cards') {
+      final cards = [
+        for (final c in fakeCards)
+          if (markdown) {...c, 'shortBody': fakeMarkdown} else c,
+      ];
+      return json({'items': empty ? [] : cards, 'nextCursor': null});
+    }
+    if (path == '/me/likes') return json(<Object>[]);
+    if (path.startsWith('/cards/card-') && !path.contains('/', 7)) {
+      final i = int.parse(path.substring('/cards/card-'.length));
+      return json({
+        'card': fakeCard(i),
+        'body': markdown ? fakeMarkdown : '본문 첫 문단\n본문 둘째 문단',
+        'liked': false,
+        // 마지막 카드는 출처와 태그가 없습니다.
+        'tags': i == 7 ? <String>[] : ['바다', '생물'],
+        'sources': i == 7
+            ? <Object>[]
+            : [
+                {
+                  'name': '위키백과',
+                  'domain': 'ko.wikipedia.org',
+                  'url': 'https://ko.wikipedia.org/wiki/test',
+                  'title': '문서',
+                },
+                {
+                  'name': 'nasa',
+                  'domain': 'nasa.gov',
+                  'url': null,
+                  'title': null,
+                },
+              ],
+      });
+    }
+    // trending, top-liked, search, related
+    return json(empty ? <Object>[] : fakeCards);
+  }
+  return http.Response('', 204);
+});
 
 class FakeAuth implements AuthService {
   @override
@@ -116,6 +127,7 @@ List<Override> apiOverrides({
   bool empty = false,
   List<String>? log,
   bool brokenImages = false,
+  bool markdown = false,
 }) => [
   // 테스트는 그림을 내려받지 않습니다.
   cardImageBuilderProvider.overrideWithValue(
@@ -124,7 +136,7 @@ List<Override> apiOverrides({
   ),
   apiClientProvider.overrideWithValue(
     ApiClient(
-      client: fakeHttp(empty: empty, log: log),
+      client: fakeHttp(empty: empty, log: log, markdown: markdown),
     ),
   ),
   authServiceProvider.overrideWithValue(FakeAuth()),

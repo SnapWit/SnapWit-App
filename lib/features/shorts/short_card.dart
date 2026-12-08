@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/markdown_body.dart';
 import '../../shared/summary_block.dart';
 import '../../shared/widgets.dart';
 
@@ -59,14 +60,7 @@ class ShortCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     SummaryBlock(card.summary),
                     const SizedBox(height: 10),
-                    for (final p in card.shortBody)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          p,
-                          style: ts(12, color: AppColors.bodyText, height: 1.7),
-                        ),
-                      ),
+                    MarkdownBody(card.shortBodyText, compact: true),
                     const SizedBox(height: 2),
                     DashedBox(
                       color: AppColors.dashed,

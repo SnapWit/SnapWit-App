@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../data/card_registry.dart';
 import '../../shared/card_actions.dart';
 import '../../shared/load_failed.dart';
+import '../../shared/markdown_body.dart';
 import '../../shared/summary_block.dart';
 import '../../shared/widgets.dart';
 import '../../state/api_providers.dart';
@@ -89,14 +90,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           SummaryBlock(card.summary, size: 12),
           const SizedBox(height: 14),
           const SectionHeader('본문'),
-          for (final p in card.body)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                p,
-                style: ts(13, color: AppColors.bodyText, height: 1.8),
-              ),
-            ),
+          MarkdownBody(card.bodyText),
           const SizedBox(height: 4),
           const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 56),
           const SizedBox(height: 22),

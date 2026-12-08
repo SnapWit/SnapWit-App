@@ -66,6 +66,8 @@ class TriviaCard {
     this.tags = const [],
     this.imageUrl,
     this.imageCredit,
+    this.rawBody,
+    this.rawShortBody,
     this.keyword,
     this.newLabel,
   });
@@ -88,6 +90,13 @@ class TriviaCard {
   /// 그림이 없거나 깨진 것으로 표시되면 null.
   final String? imageUrl;
   final ImageCredit? imageCredit;
+
+  /// 서버가 보낸 마크다운 원문. 빈 줄까지 그대로입니다.
+  final String? rawBody;
+  final String? rawShortBody;
+
+  String get bodyText => rawBody ?? body.join('\n');
+  String get shortBodyText => rawShortBody ?? shortBody.join('\n');
   final String? keyword;
 
   /// 새로 올라온 카드의 "방금" 같은 표시.
@@ -133,6 +142,8 @@ class TriviaCard {
       views: (json['viewCount'] as num?)?.toInt() ?? 0,
       likes: (json['likeCount'] as num?)?.toInt() ?? 0,
       newLabel: _newLabel(created),
+      rawBody: body ?? json['shortBody'] as String?,
+      rawShortBody: json['shortBody'] as String?,
       imageUrl: _text(json['imageUrl']),
       imageCredit: credit == null
           ? null
