@@ -62,6 +62,24 @@ http.Client fakeHttp({bool empty = false, List<String>? log}) =>
             'card': fakeCard(i),
             'body': '본문 첫 문단\n본문 둘째 문단',
             'liked': false,
+            // 마지막 카드는 출처와 태그가 없습니다.
+            'tags': i == 7 ? <String>[] : ['바다', '생물'],
+            'sources': i == 7
+                ? <Object>[]
+                : [
+                    {
+                      'name': '위키백과',
+                      'domain': 'ko.wikipedia.org',
+                      'url': 'https://ko.wikipedia.org/wiki/test',
+                      'title': '문서',
+                    },
+                    {
+                      'name': 'nasa',
+                      'domain': 'nasa.gov',
+                      'url': null,
+                      'title': null,
+                    },
+                  ],
           });
         }
         // trending, top-liked, search, related

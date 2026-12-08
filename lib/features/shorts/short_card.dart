@@ -156,34 +156,39 @@ class _SourcePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 22 + 15.0 * (sources.length - 1),
-            height: 22,
-            child: Stack(
-              children: [
-                for (final (i, s) in sources.indexed)
-                  Positioned(
-                    left: 15.0 * i,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _colors[i % _colors.length],
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: Text(
-                        s.initial,
-                        style: ts(9, weight: FontWeight.w700, height: 1),
+          // 목록 카드에는 출처가 없어, 그때는 개수 없이 '출처'만 보여 줍니다.
+          if (sources.isEmpty)
+            const SizedBox(width: 7)
+          else ...[
+            SizedBox(
+              width: 22 + 15.0 * (sources.length - 1),
+              height: 22,
+              child: Stack(
+                children: [
+                  for (final (i, s) in sources.indexed)
+                    Positioned(
+                      left: 15.0 * i,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _colors[i % _colors.length],
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: Text(
+                          s.initial,
+                          style: ts(9, weight: FontWeight.w700, height: 1),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text('출처 ${sources.length}', style: ts(12)),
+            const SizedBox(width: 8),
+          ],
+          Text(sources.isEmpty ? '출처' : '출처 ${sources.length}', style: ts(12)),
         ],
       ),
     );

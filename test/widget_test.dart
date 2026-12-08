@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:snapwit/app/app.dart';
 import 'package:snapwit/app/router.dart';
+import 'package:snapwit/data/models.dart';
 import 'package:snapwit/data/sample_data.dart';
 import 'package:snapwit/features/shorts/shorts_screen.dart';
 import 'package:snapwit/shared/format.dart';
@@ -232,6 +233,48 @@ void main() {
       await pull('/cards');
     });
   }
+
+  testWidgets('카드 상세는 서버의 태그와 출처를 보여 준다', (tester) async {
+    final container = await pumpApp(tester);
+    final router = container.read(routerProvider);
+    router.push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('#바다 #생물'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('참고한 출처 2'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('참고한 출처 2'), findsOneWidget);
+
+    router.pushReplacement(Routes.card('card-7'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('참고한 출처 0'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('숏츠 출처 시트는 상세에서 출처를 받아 온다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('출처').first);
+    await tester.pumpAndSettle();
+    expect(find.text('참고한 출처 2'), findsOneWidget);
+    expect(find.text('위키백과'), findsOneWidget);
+  });
+
+  test('출처는 글 주소를 열고, 없으면 사이트를 연다', () {
+    Uri urlOf(String? link) =>
+        CardSource.fromJson({'name': 'nasa', 'domain': 'nasa.gov', 'url': link})
+            .url;
+    expect(urlOf('https://nasa.gov/a').path, '/a');
+    expect(urlOf(null), Uri.https('nasa.gov'));
+    expect(urlOf('javascript:alert(1)'), Uri.https('nasa.gov'));
+  });
 
   test('기록 일시정지와 게스트는 본 정보를 쌓지 않는다', () async {
     final container = ProviderContainer(overrides: apiOverrides());

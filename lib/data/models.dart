@@ -1,5 +1,19 @@
 class CardSource {
-  const CardSource(this.initial, this.name, this.domain, [this.tag]);
+  const CardSource(this.initial, this.name, this.domain, [this.tag, this.link]);
+
+  /// 서버 상세 응답의 출처 `{name, domain, url, title}`.
+  factory CardSource.fromJson(Map<String, dynamic> json) {
+    final domain = '${json['domain'] ?? ''}';
+    final given = '${json['name'] ?? ''}'.trim();
+    final name = given.isEmpty ? domain : given;
+    return CardSource(
+      name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase(),
+      name,
+      domain,
+      null,
+      json['url'] as String?,
+    );
+  }
 
   final String initial;
   final String name;
@@ -8,7 +22,17 @@ class CardSource {
   /// '필수', '권유' 또는 없음.
   final String? tag;
 
-  Uri get url => Uri.https(domain);
+  /// 참고한 글의 주소. 없으면 null.
+  final String? link;
+
+  /// 글 주소가 웹 주소면 그 글을, 아니면 사이트 첫 화면을 엽니다.
+  Uri get url {
+    final article = Uri.tryParse(link ?? '');
+    return article != null &&
+            (article.isScheme('https') || article.isScheme('http'))
+        ? article
+        : Uri.https(domain);
+  }
 }
 
 class TriviaCard {
@@ -24,6 +48,7 @@ class TriviaCard {
     required this.sources,
     required this.views,
     required this.likes,
+    this.tags = const [],
     this.keyword,
     this.newLabel,
   });
@@ -39,6 +64,9 @@ class TriviaCard {
   final List<CardSource> sources;
   final int views;
   final int likes;
+
+  /// 상세 응답에만 있습니다.
+  final List<String> tags;
   final String? keyword;
 
   /// 새로 올라온 카드의 "방금" 같은 표시.
@@ -49,6 +77,8 @@ class TriviaCard {
     Map<String, dynamic> json,
     Map<int, String> categoryNames, {
     String? body,
+    List<dynamic>? tags,
+    List<dynamic>? sources,
   }) {
     List<String> paragraphs(String? text) => [
       for (final p in (text ?? '').split('\n'))
@@ -69,8 +99,15 @@ class TriviaCard {
       shortBody: paragraphs(json['shortBody'] as String?),
       point: '${json['point'] ?? ''}',
       body: paragraphs(body ?? json['shortBody'] as String?),
-      // 서버 응답에 출처가 아직 없습니다.
-      sources: const [],
+      // 출처와 태그는 상세 응답에만 있습니다.
+      sources: [
+        for (final s in sources ?? const [])
+          CardSource.fromJson(s as Map<String, dynamic>),
+      ],
+      tags: [
+        for (final t in tags ?? const [])
+          if ('$t'.trim().isNotEmpty) '$t'.trim(),
+      ],
       views: (json['viewCount'] as num?)?.toInt() ?? 0,
       likes: (json['likeCount'] as num?)?.toInt() ?? 0,
       newLabel: _newLabel(created),

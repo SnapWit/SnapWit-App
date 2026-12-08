@@ -82,6 +82,8 @@ class CardApi {
       json['card'] as Map<String, dynamic>,
       names,
       body: json['body'] as String?,
+      tags: json['tags'] as List?,
+      sources: json['sources'] as List?,
     );
     rememberCards([card]);
     return card;

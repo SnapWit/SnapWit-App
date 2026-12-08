@@ -42,7 +42,8 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         appBar: SubBar(),
         body: detail.hasError
             ? LoadFailed(
-                onRetry: () => ref.invalidate(cardDetailProvider(widget.cardId)),
+                onRetry: () =>
+                    ref.invalidate(cardDetailProvider(widget.cardId)),
               )
             : const Loading(),
       );
@@ -64,6 +65,13 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
             card.categoryLine,
             style: ts(11, weight: FontWeight.w700, color: AppColors.mintDark),
           ),
+          if (card.tags.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              card.tags.map((t) => '#$t').join(' '),
+              style: ts(11, color: AppColors.secondary),
+            ),
+          ],
           const SizedBox(height: 6),
           Text(
             keepAll(card.title),
@@ -92,11 +100,19 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           const SizedBox(height: 4),
           const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 56),
           const SizedBox(height: 22),
+          // 목록에서 받은 카드에는 출처가 없어, 상세가 오기 전에는 개수를 세지 않습니다.
           Text(
-            '참고한 출처 ${card.sources.length}',
+            detail.hasValue ? '참고한 출처 ${card.sources.length}' : '참고한 출처',
             style: ts(15, weight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
+          if (!detail.hasValue)
+            detail.hasError
+                ? LoadFailed(
+                    onRetry: () =>
+                        ref.invalidate(cardDetailProvider(widget.cardId)),
+                  )
+                : const Loading(),
           for (final s in card.sources) _SourceRow(s),
           const SizedBox(height: 10),
           Text(
