@@ -84,6 +84,7 @@ class CardApi {
       body: json['body'] as String?,
       tags: json['tags'] as List?,
       sources: json['sources'] as List?,
+      images: json['images'] as List?,
     );
     rememberCards([card]);
     return card;
@@ -100,6 +101,13 @@ class CardApi {
   Future<void> reportImage(String id) async {
     try {
       await _api.post('/cards/$id/image-report', auth: false);
+    } catch (_) {}
+  }
+
+  /// 본문 그림 [n]을 못 받았다고 알립니다. 실패해도 화면에는 영향이 없습니다.
+  Future<void> reportInlineImage(String id, int n) async {
+    try {
+      await _api.post('/cards/$id/images/$n/report', auth: false);
     } catch (_) {}
   }
 

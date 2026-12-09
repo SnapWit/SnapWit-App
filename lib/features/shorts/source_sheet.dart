@@ -33,7 +33,8 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
             : null;
         final loaded = detail == null || detail.hasValue;
         final sources = detail?.value?.sources ?? card.sources;
-        final hasPhoto = card.imageUrl != null && card.imageCredit != null;
+        final photos = (detail?.value ?? card).photoCredits;
+        final hasPhoto = photos.isNotEmpty;
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           child: Column(
@@ -58,7 +59,7 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
                       !loaded
                           ? '참고한 출처'
                           : hasPhoto
-                          ? '참고한 출처 ${sources.length} · 사진 1'
+                          ? '참고한 출처 ${sources.length} · 사진 ${photos.length}'
                           : '참고한 출처 ${sources.length}',
                       style: ts(15, weight: FontWeight.w700),
                     ),
@@ -162,7 +163,7 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
               // 사진의 출처는 글 출처와 따로 보여 줍니다.
               if (hasPhoto) ...[
                 const SizedBox(height: 8),
-                CardImageCredit(card.imageCredit!),
+                for (final c in photos) CardImageCredit(c),
               ],
               const SizedBox(height: 12),
               Text(

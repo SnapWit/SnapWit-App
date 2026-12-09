@@ -2,26 +2,35 @@
 ///
 /// - `## 소제목`
 /// - `**굵게**` (형광펜)
+/// - `[[img:1|설명]]` : 본문 사이의 그림(상세 화면만). 설명은 생략할 수 있습니다.
 /// - `> 글` : "알아 두세요" 상자. 이어지는 `>` 줄은 한 상자입니다.
 /// - 그 밖의 줄은 문단. 표시를 하나라도 쓴 글은 첫 문단을 크게 보여 줍니다.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/models.dart';
+import '../state/api_providers.dart';
+import 'card_image.dart';
 import 'widgets.dart';
 
-enum BodyBlockKind { lead, paragraph, heading, callout }
+enum BodyBlockKind { lead, paragraph, heading, callout, image }
 
 class BodyBlock {
-  const BodyBlock(this.kind, this.text);
+  const BodyBlock(this.kind, this.text, {this.n});
 
   final BodyBlockKind kind;
+
+  /// 그림 블록이 가리키는 그림 번호.
+  final int? n;
 
   /// `**` 표시는 남아 있습니다. 상자의 여러 줄은 줄바꿈으로 잇습니다.
   final String text;
 }
 
 final _bold = RegExp(r'\*\*(.+?)\*\*');
+final _image = RegExp(r'^\[\[img:(\d+)(?:\|(.*))?\]\]$');
 
 List<BodyBlock> parseBody(String source) {
   final blocks = <BodyBlock>[];
@@ -42,7 +51,17 @@ List<BodyBlock> parseBody(String source) {
     }
     closeCallout();
     if (line.isEmpty) continue;
-    if (line.startsWith('## ')) {
+    final image = _image.firstMatch(line);
+    if (image != null) {
+      // 그림 줄은 첫 문단 강조에 영향을 주지 않습니다.
+      blocks.add(
+        BodyBlock(
+          BodyBlockKind.image,
+          (image[2] ?? '').trim(),
+          n: int.parse(image[1]!),
+        ),
+      );
+    } else if (line.startsWith('## ')) {
       marked = true;
       blocks.add(BodyBlock(BodyBlockKind.heading, line.substring(3).trim()));
     } else {
@@ -52,10 +71,9 @@ List<BodyBlock> parseBody(String source) {
   }
   closeCallout();
 
-  if (marked &&
-      blocks.isNotEmpty &&
-      blocks.first.kind == BodyBlockKind.paragraph) {
-    blocks[0] = BodyBlock(BodyBlockKind.lead, blocks.first.text);
+  final first = blocks.indexWhere((b) => b.kind != BodyBlockKind.image);
+  if (marked && first >= 0 && blocks[first].kind == BodyBlockKind.paragraph) {
+    blocks[first] = BodyBlock(BodyBlockKind.lead, blocks[first].text);
   }
   return blocks;
 }
@@ -104,10 +122,30 @@ List<TextSpan> _spans(String text) {
   return spans..add(TextSpan(text: text.substring(from)));
 }
 
+/// 본문 사이 그림의 모양. 디자인이 바뀌면 여기만 고칩니다.
+abstract final class _ImageStyle {
+  static const radius = 8.0;
+  static const aspectRatio = 16 / 9;
+  static const top = 4.0;
+  static const bottom = 18.0;
+  static const captionColor = Color(0xFF2E474D);
+  static const captionSize = 12.0;
+}
+
 class MarkdownBody extends StatelessWidget {
-  const MarkdownBody(this.text, {super.key, this.compact = false});
+  const MarkdownBody(
+    this.text, {
+    super.key,
+    this.compact = false,
+    this.cardId,
+    this.images = const [],
+  });
 
   final String text;
+
+  /// 본문 그림([[img:n]])을 그릴 때 필요합니다. 숏츠(compact)에서는 그림을 그리지 않습니다.
+  final String? cardId;
+  final List<BodyImage> images;
 
   /// 숏츠용: 글자를 조금 줄이고, 상자는 두 줄까지만 보여 줍니다.
   final bool compact;
@@ -125,6 +163,13 @@ class MarkdownBody extends StatelessWidget {
         Text.rich(TextSpan(children: _spans(block.text)), style: style);
     final gap = compact ? 14.0 : 16.0;
     switch (block.kind) {
+      case BodyBlockKind.image:
+        // 숏츠이거나 번호에 맞는 그림이 없으면 건너뜁니다.
+        final match = images.where((i) => i.n == block.n);
+        if (compact || cardId == null || match.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return _InlineImage(cardId!, match.first, block.text);
       case BodyBlockKind.paragraph:
       case BodyBlockKind.lead:
         return Padding(
@@ -175,5 +220,70 @@ class MarkdownBody extends StatelessWidget {
           ),
         );
     }
+  }
+}
+
+/// 본문 사이의 그림: 위 4 / 아래 18 간격, 설명과 출처는 왼쪽 정렬로 두 줄.
+class _InlineImage extends ConsumerWidget {
+  const _InlineImage(this.cardId, this.image, this.caption);
+
+  final String cardId;
+  final BodyImage image;
+  final String caption;
+
+  /// 깨진 본문 그림은 (카드, 번호)마다 앱을 켠 동안 한 번만 알립니다.
+  static final reported = <String>{};
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget blank(BuildContext context) => const ColoredBox(
+      color: AppColors.soft,
+      child: Center(
+        child: AppIcon(AppIcons.cards, size: 36, color: AppColors.dashed),
+      ),
+    );
+    final photo = ref.watch(cardImageBuilderProvider)(image.url, blank, (
+      context,
+    ) {
+      if (reported.add('$cardId/${image.n}')) {
+        ref.read(cardApiProvider).reportInlineImage(cardId, image.n);
+      }
+      return blank(context);
+    });
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: _ImageStyle.top,
+        bottom: _ImageStyle.bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(_ImageStyle.radius),
+            child: AspectRatio(
+              aspectRatio: _ImageStyle.aspectRatio,
+              child: photo,
+            ),
+          ),
+          if (caption.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                caption,
+                style: ts(
+                  _ImageStyle.captionSize,
+                  color: _ImageStyle.captionColor,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          if (image.credit != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CardImageCredit(image.credit!),
+            ),
+        ],
+      ),
+    );
   }
 }

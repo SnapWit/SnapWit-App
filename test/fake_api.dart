@@ -50,11 +50,15 @@ List<Map<String, dynamic>> get fakeCards => [
 const fakeMarkdown =
     '첫 문단은 **심장** 이야기예요\n\n## 왜 세 개일까\n\n보통 문단\n\n> 첫째 알림\n> 둘째 **알림**';
 
+/// 본문 그림이 있는 본문. 2번은 이미지 목록에 없어서 줄이 사라져야 합니다.
+const fakeInlineBody = '첫 문단\n\n[[img:1|본문 그림 설명]]\n\n둘째 문단\n\n[[img:2|없는 그림]]';
+
 /// 서버 대신 고정된 답을 돌려주는 가짜 HTTP 클라이언트.
 http.Client fakeHttp({
   bool empty = false,
   List<String>? log,
   bool markdown = false,
+  bool inlineImages = false,
 }) => MockClient((request) async {
   log?.add(request.url.path);
   http.Response json(Object body) => http.Response.bytes(
@@ -83,7 +87,22 @@ http.Client fakeHttp({
       final i = int.parse(path.substring('/cards/card-'.length));
       return json({
         'card': fakeCard(i),
-        'body': markdown ? fakeMarkdown : '본문 첫 문단\n본문 둘째 문단',
+        'body': markdown
+            ? fakeMarkdown
+            : inlineImages && i == 1
+            ? fakeInlineBody
+            : '본문 첫 문단\n본문 둘째 문단',
+        'images': inlineImages && i == 1
+            ? [
+                {
+                  'n': 1,
+                  'url': 'https://example.test/in1.jpg',
+                  'author': '김작가',
+                  'license': 'CC0',
+                  'sourceUrl': null,
+                },
+              ]
+            : <Object>[],
         'liked': false,
         // 마지막 카드는 출처와 태그가 없습니다.
         'tags': i == 7 ? <String>[] : ['바다', '생물'],
@@ -128,6 +147,7 @@ List<Override> apiOverrides({
   List<String>? log,
   bool brokenImages = false,
   bool markdown = false,
+  bool inlineImages = false,
 }) => [
   // 테스트는 그림을 내려받지 않습니다.
   cardImageBuilderProvider.overrideWithValue(
@@ -136,7 +156,12 @@ List<Override> apiOverrides({
   ),
   apiClientProvider.overrideWithValue(
     ApiClient(
-      client: fakeHttp(empty: empty, log: log, markdown: markdown),
+      client: fakeHttp(
+        empty: empty,
+        log: log,
+        markdown: markdown,
+        inlineImages: inlineImages,
+      ),
     ),
   ),
   authServiceProvider.overrideWithValue(FakeAuth()),

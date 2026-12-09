@@ -21,6 +21,7 @@ Future<ProviderContainer> pumpApp(
   List<String>? log,
   bool markdown = false,
   bool brokenImages = false,
+  bool inlineImages = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -31,6 +32,7 @@ Future<ProviderContainer> pumpApp(
       log: log,
       markdown: markdown,
       brokenImages: brokenImages,
+      inlineImages: inlineImages,
     ),
   );
   addTearDown(container.dispose);
@@ -389,6 +391,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('참고한 출처 2 · 사진 1'), findsOneWidget);
     expect(find.text('사진: 홍길동 · CC BY 4.0'), findsOneWidget);
+  });
+
+  testWidgets('본문 그림은 설명과 출처와 함께 나오고, 목록에 없는 번호는 건너뛴다', (tester) async {
+    final container = await pumpApp(tester, inlineImages: true);
+    container.read(routerProvider).push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    final photo = find.text('그림 https://example.test/in1.jpg');
+    await tester.scrollUntilVisible(photo, 300);
+    expect(photo, findsOneWidget);
+    expect(find.text('본문 그림 설명'), findsOneWidget);
+    expect(find.text('없는 그림'), findsNothing);
+    expect(find.text('사진: 김작가 · CC0'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('사진 출처 2'), 300);
+    expect(find.text('사진: 홍길동 · CC BY 4.0'), findsWidgets);
+  });
+
+  testWidgets('깨진 본문 그림은 빈 그림이 되고 한 번만 신고한다', (tester) async {
+    final log = <String>[];
+    final container = await pumpApp(
+      tester,
+      inlineImages: true,
+      brokenImages: true,
+      log: log,
+    );
+    container.read(routerProvider).push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('본문 그림 설명'), 300);
+    container.read(routerProvider).pop();
+    await tester.pumpAndSettle();
+    container.read(routerProvider).push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    expect(
+      log.where((p) => p == '/api/v1/cards/card-1/images/1/report'),
+      hasLength(1),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('숏츠 출처 시트의 사진 수는 대표 그림만 센다(본문 그림은 상세를 받은 뒤)', (tester) async {
+    await pumpApp(tester, inlineImages: true);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('출처').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(find.text('참고한 출처 2 · 사진 2'), findsOneWidget);
   });
 
   testWidgets('깨진 그림도 앱은 멀쩡하다', (tester) async {
