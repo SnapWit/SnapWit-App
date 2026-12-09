@@ -31,6 +31,7 @@ class CardImage extends ConsumerWidget {
     this.card, {
     super.key,
     this.aspectRatio = 16 / 9,
+    this.height,
     this.borderRadius = const BorderRadius.all(
       Radius.circular(AppDimens.cardRadius),
     ),
@@ -38,6 +39,9 @@ class CardImage extends ConsumerWidget {
 
   final TriviaCard card;
   final double aspectRatio;
+
+  /// 주면 가로는 가득 채우고 높이를 고정합니다(그림은 잘라서 맞춤).
+  final double? height;
   final BorderRadius borderRadius;
 
   /// 깨진 그림은 앱을 켠 동안 카드마다 한 번만 서버에 알립니다.
@@ -52,19 +56,19 @@ class CardImage extends ConsumerWidget {
       ),
     );
     final url = card.imageUrl;
+    final image = url == null
+        ? blank(context)
+        : ref.watch(cardImageBuilderProvider)(url, blank, (context) {
+            if (reported.add(card.id)) {
+              ref.read(cardApiProvider).reportImage(card.id);
+            }
+            return blank(context);
+          });
     return ClipRRect(
       borderRadius: borderRadius,
-      child: AspectRatio(
-        aspectRatio: aspectRatio,
-        child: url == null
-            ? blank(context)
-            : ref.watch(cardImageBuilderProvider)(url, blank, (context) {
-                if (reported.add(card.id)) {
-                  ref.read(cardApiProvider).reportImage(card.id);
-                }
-                return blank(context);
-              }),
-      ),
+      child: height == null
+          ? AspectRatio(aspectRatio: aspectRatio, child: image)
+          : SizedBox(height: height, width: double.infinity, child: image),
     );
   }
 }

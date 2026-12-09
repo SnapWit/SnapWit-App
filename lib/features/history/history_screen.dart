@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../data/models.dart';
 import '../../data/card_registry.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/card_image.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
@@ -166,36 +167,51 @@ class _ViewedCard extends StatelessWidget {
     final card = cardById(entry.cardId);
     return CardBox(
       width: 172,
-      height: 176,
+      height: 212,
       onTap: () => openCard(context, card.id),
-      padding: const EdgeInsets.all(12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            keepAll(card.title),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: ts(14, weight: FontWeight.w700, height: 1.4, spacing: -0.14),
-          ),
-          const SizedBox(height: 6),
+          CardImage(card, height: 72, borderRadius: BorderRadius.zero),
           Expanded(
-            child: Text(
-              keepAll(card.preview),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: ts(11.5, color: AppColors.secondary, height: 1.55),
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Pill(card.category),
-              Text(
-                agoLabel(entry.at),
-                style: ts(10, color: AppColors.secondary),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    keepAll(card.title),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(
+                      14,
+                      weight: FontWeight.w700,
+                      height: 1.4,
+                      spacing: -0.14,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: Text(
+                      keepAll(card.preview),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(11.5, color: AppColors.secondary, height: 1.55),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Pill(card.category),
+                      Text(
+                        agoLabel(entry.at),
+                        style: ts(10, color: AppColors.secondary),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ],
       ),

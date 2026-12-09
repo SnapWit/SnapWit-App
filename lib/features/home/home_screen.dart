@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../data/sample_data.dart';
 import '../../shared/app_logo.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/card_image.dart';
 import '../../shared/load_failed.dart';
 import '../../shared/widgets.dart';
 import '../../state/api_providers.dart';
@@ -193,12 +194,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             context.push('${Routes.cardList}?kind=new'),
                       ),
                     ),
-                    Inset(
-                      child: ListCard(
-                        children: [
-                          for (final c in fresh.take(5)) dim(c, CompactRow(c)),
-                        ],
-                      ),
+                    HorizontalStrip(
+                      children: [
+                        for (final c in fresh.take(8)) dim(c, _NewCard(c)),
+                      ],
                     ),
                   ],
                 ),
@@ -244,34 +243,49 @@ class _Recommended extends StatelessWidget {
           CardBox(
             width: width,
             onTap: () => openCard(context, c.id),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  c.categoryLine,
-                  style: ts(
-                    11,
-                    weight: FontWeight.w700,
-                    color: AppColors.mintDark,
+                CardImage(c, height: 170, borderRadius: BorderRadius.zero),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  keepAll(c.title),
-                  style: ts(
-                    20,
-                    weight: FontWeight.w800,
-                    height: 1.3,
-                    spacing: -0.4,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.categoryLine,
+                        style: ts(
+                          11,
+                          weight: FontWeight.w700,
+                          color: AppColors.mintDark,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        keepAll(c.title),
+                        style: ts(
+                          20,
+                          weight: FontWeight.w800,
+                          height: 1.3,
+                          spacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        keepAll(c.preview),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(
+                          11.5,
+                          color: AppColors.summaryText,
+                          height: 1.6,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  keepAll(c.preview),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(11.5, color: AppColors.summaryText, height: 1.6),
                 ),
               ],
             ),
@@ -419,6 +433,44 @@ class _WideCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [Stat.views(card.views), Stat.likes(card.likes)],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 새로 올라온: 사진이 위에 있는 작은 카드.
+class _NewCard extends StatelessWidget {
+  const _NewCard(this.card);
+
+  final TriviaCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = [card.category, ?card.newLabel].join(' · ');
+    return CardBox(
+      width: 156,
+      onTap: () => openCard(context, card.id),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardImage(card, height: 88, borderRadius: BorderRadius.zero),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: ts(10, color: AppColors.secondary)),
+                const SizedBox(height: 4),
+                Text(
+                  keepAll(card.title),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(13, weight: FontWeight.w700, height: 1.4),
                 ),
               ],
             ),

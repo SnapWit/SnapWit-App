@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models.dart';
 import '../../data/card_registry.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/card_image.dart';
 import '../../shared/load_failed.dart';
 import '../../shared/markdown_body.dart';
 import '../../shared/summary_block.dart';
@@ -86,6 +87,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               Stat.likes(card.likes),
             ],
           ),
+          const SizedBox(height: 12),
+          CardImage(card),
+          if (card.imageUrl != null && card.imageCredit != null)
+            CardImageCredit(card.imageCredit!),
           const SizedBox(height: 12),
           SummaryBlock(card.summary, size: 12),
           const SizedBox(height: 14),
