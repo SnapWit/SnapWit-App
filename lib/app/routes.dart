@@ -23,8 +23,8 @@ abstract final class Routes {
   /// 좋아요 고정 그룹.
   static const likedGroup = 'like';
 
-  static String card(int id) => '/card/$id';
+  static String card(String id) => '/card/$id';
   static String group(String id) => '/history/group/$id';
-  static String inquiry({int? cardId}) =>
+  static String inquiry({String? cardId}) =>
       cardId == null ? '/inquiry' : '/inquiry?card=$cardId';
 }

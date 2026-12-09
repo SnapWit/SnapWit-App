@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/markdown_body.dart';
 import '../../shared/summary_block.dart';
 import '../../shared/widgets.dart';
 
@@ -30,6 +31,8 @@ class ShortCard extends StatelessWidget {
                 stops: [0, 1 - 30 / bounds.height, 1],
               ).createShader(bounds),
               child: SingleChildScrollView(
+                // 내용이 짧아도 당겨서 새로고침할 수 있게 합니다.
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,14 +60,7 @@ class ShortCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     SummaryBlock(card.summary),
                     const SizedBox(height: 10),
-                    for (final p in card.shortBody)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          p,
-                          style: ts(12, color: AppColors.bodyText, height: 1.7),
-                        ),
-                      ),
+                    MarkdownBody(card.shortBodyText, compact: true),
                     const SizedBox(height: 2),
                     DashedBox(
                       color: AppColors.dashed,
@@ -154,34 +150,39 @@ class _SourcePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 22 + 15.0 * (sources.length - 1),
-            height: 22,
-            child: Stack(
-              children: [
-                for (final (i, s) in sources.indexed)
-                  Positioned(
-                    left: 15.0 * i,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _colors[i % _colors.length],
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: Text(
-                        s.initial,
-                        style: ts(9, weight: FontWeight.w700, height: 1),
+          // 목록 카드에는 출처가 없어, 그때는 개수 없이 '출처'만 보여 줍니다.
+          if (sources.isEmpty)
+            const SizedBox(width: 7)
+          else ...[
+            SizedBox(
+              width: 22 + 15.0 * (sources.length - 1),
+              height: 22,
+              child: Stack(
+                children: [
+                  for (final (i, s) in sources.indexed)
+                    Positioned(
+                      left: 15.0 * i,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _colors[i % _colors.length],
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: Text(
+                          s.initial,
+                          style: ts(9, weight: FontWeight.w700, height: 1),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text('출처 ${sources.length}', style: ts(12)),
+            const SizedBox(width: 8),
+          ],
+          Text(sources.isEmpty ? '출처' : '출처 ${sources.length}', style: ts(12)),
         ],
       ),
     );

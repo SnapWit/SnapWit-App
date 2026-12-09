@@ -104,7 +104,7 @@ class AccountScreen extends ConsumerWidget {
             AppButton(
               'Google로 연동',
               icon: AppIcons.googleLogo,
-              onPressed: ref.read(sessionProvider.notifier).logIn,
+              onPressed: () => signInWithToast(context, ref),
             ),
           ],
         ],

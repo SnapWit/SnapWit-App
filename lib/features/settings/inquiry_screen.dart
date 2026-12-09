@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/sample_data.dart';
+import '../../data/card_registry.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
 
@@ -13,7 +13,7 @@ const _maxLength = 500;
 class InquiryScreen extends ConsumerStatefulWidget {
   const InquiryScreen({super.key, this.cardId});
 
-  final int? cardId;
+  final String? cardId;
 
   @override
   ConsumerState<InquiryScreen> createState() => _InquiryScreenState();

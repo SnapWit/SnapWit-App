@@ -1,0 +1,143 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+
+import 'package:flutter_riverpod/misc.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:snapwit/data/api/api_client.dart';
+import 'package:snapwit/data/api/auth_service.dart';
+import 'package:snapwit/shared/card_image.dart';
+import 'package:snapwit/state/api_providers.dart';
+
+const _titles = [
+  '문어는 심장이 세 개예요',
+  '꿀은 몇 천 년이 지나도 상하지 않아요',
+  '에펠탑은 여름에 조금 더 높아져요',
+  '번개는 같은 곳에 여러 번 칠 수 있어요',
+  '고양이는 단맛을 느끼지 못해요',
+  '바나나는 사실 베리예요',
+  '달은 매년 조금씩 멀어져요',
+  '상어는 뼈가 없어요',
+];
+
+Map<String, dynamic> fakeCard(int i) => {
+  'id': 'card-$i',
+  'categoryId': 1 + i % 3,
+  'title': _titles[i],
+  'summary': ['첫째 줄 $i', '둘째 줄 $i', '셋째 줄 $i'],
+  'shortBody': '짧은 본문 $i',
+  'point': '포인트 $i',
+  'viewCount': 100 * i,
+  'likeCount': 10 * i,
+  'createdAt': DateTime.now().toUtc().toIso8601String(),
+  // 1번 카드만 그림이 있습니다.
+  'imageUrl': i == 1 ? 'https://example.test/1.jpg' : null,
+  'imageCredit': i == 1
+      ? {
+          'author': '홍길동',
+          'license': 'CC BY 4.0',
+          'sourceUrl': 'https://example.test/photo',
+        }
+      : null,
+};
+
+List<Map<String, dynamic>> get fakeCards => [
+  for (var i = 0; i < _titles.length; i++) fakeCard(i),
+];
+
+/// 마크다운 본문. `markdown: true`이면 모든 카드가 이 본문을 씁니다.
+const fakeMarkdown =
+    '첫 문단은 **심장** 이야기예요\n\n## 왜 세 개일까\n\n보통 문단\n\n> 첫째 알림\n> 둘째 **알림**';
+
+/// 서버 대신 고정된 답을 돌려주는 가짜 HTTP 클라이언트.
+http.Client fakeHttp({
+  bool empty = false,
+  List<String>? log,
+  bool markdown = false,
+}) => MockClient((request) async {
+  log?.add(request.url.path);
+  http.Response json(Object body) => http.Response.bytes(
+    utf8.encode(jsonEncode(body)),
+    200,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+  final path = request.url.path.replaceFirst('/api/v1', '');
+  if (request.method == 'GET') {
+    if (path == '/categories') {
+      return json([
+        {'id': 1, 'name': '과학'},
+        {'id': 2, 'name': '역사'},
+        {'id': 3, 'name': '동물'},
+      ]);
+    }
+    if (path == '/cards') {
+      final cards = [
+        for (final c in fakeCards)
+          if (markdown) {...c, 'shortBody': fakeMarkdown} else c,
+      ];
+      return json({'items': empty ? [] : cards, 'nextCursor': null});
+    }
+    if (path == '/me/likes') return json(<Object>[]);
+    if (path.startsWith('/cards/card-') && !path.contains('/', 7)) {
+      final i = int.parse(path.substring('/cards/card-'.length));
+      return json({
+        'card': fakeCard(i),
+        'body': markdown ? fakeMarkdown : '본문 첫 문단\n본문 둘째 문단',
+        'liked': false,
+        // 마지막 카드는 출처와 태그가 없습니다.
+        'tags': i == 7 ? <String>[] : ['바다', '생물'],
+        'sources': i == 7
+            ? <Object>[]
+            : [
+                {
+                  'name': '위키백과',
+                  'domain': 'ko.wikipedia.org',
+                  'url': 'https://ko.wikipedia.org/wiki/test',
+                  'title': '문서',
+                },
+                {
+                  'name': 'nasa',
+                  'domain': 'nasa.gov',
+                  'url': null,
+                  'title': null,
+                },
+              ],
+      });
+    }
+    // trending, top-liked, search, related
+    return json(empty ? <Object>[] : fakeCards);
+  }
+  return http.Response('', 204);
+});
+
+class FakeAuth implements AuthService {
+  @override
+  Future<bool> restore() async => false;
+  @override
+  Future<bool> signIn() async => true;
+  @override
+  Future<bool> refresh() async => false;
+  @override
+  Future<void> signOut() async {}
+}
+
+/// 테스트에서 서버와 구글 로그인을 가짜로 바꿉니다.
+List<Override> apiOverrides({
+  bool empty = false,
+  List<String>? log,
+  bool brokenImages = false,
+  bool markdown = false,
+}) => [
+  // 테스트는 그림을 내려받지 않습니다.
+  cardImageBuilderProvider.overrideWithValue(
+    (url, placeholder, error) =>
+        Builder(builder: brokenImages ? error : (_) => Text('그림 $url')),
+  ),
+  apiClientProvider.overrideWithValue(
+    ApiClient(
+      client: fakeHttp(empty: empty, log: log, markdown: markdown),
+    ),
+  ),
+  authServiceProvider.overrideWithValue(FakeAuth()),
+];

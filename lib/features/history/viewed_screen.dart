@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models.dart';
-import '../../data/sample_data.dart';
+import '../../data/card_registry.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/load_failed.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
@@ -61,7 +62,9 @@ class ViewedScreen extends ConsumerWidget {
       body: !session.loggedIn
           ? const GuestRecord()
           : entries.isEmpty
-          ? const EmptyNote('아직 본 정보가 없어요', icon: AppIcons.clock)
+          ? const CenteredState(
+              child: EmptyNote('아직 본 정보가 없어요', icon: AppIcons.clock),
+            )
           : CustomScrollView(
               slivers: [
                 for (final day in days.entries)

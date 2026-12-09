@@ -7,7 +7,9 @@ import '../../data/models.dart';
 import '../../data/sample_data.dart';
 import '../../shared/app_logo.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/load_failed.dart';
 import '../../shared/widgets.dart';
+import '../../state/api_providers.dart';
 import '../../state/app_state.dart';
 import 'card_lists.dart';
 
@@ -19,21 +21,59 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  static const _periods = ['이번 주', '이번 달', '전체'];
-  var _period = _periods.first;
+  /// 화면에 보이는 이름과 서버의 기간 값.
+  static const _periods = {'이번 주': 'week', '이번 달': 'month', '전체': 'all'};
+  var _period = _periods.keys.first;
 
   /// 새로고침할 때마다 추천 카드의 시작 위치를 옮깁니다.
   var _recommendStart = 0;
 
+  /// 당겨서 새로고침하면 서버에서 다시 받고 추천 카드가 바뀝니다.
+  Future<void> _refresh() async {
+    setState(() => _recommendStart += 3);
+    ref
+      ..invalidate(interestCardsProvider)
+      ..invalidate(trendingProvider)
+      ..invalidate(topLikedProvider);
+    try {
+      ref.invalidate(newCardsProvider);
+      await ref.read(newCardsProvider.future);
+    } catch (_) {
+      // 실패하면 이전 화면이 그대로 남습니다.
+    }
+  }
+
+  Widget _empty(AsyncValue<List<TriviaCard>> newest) {
+    final Widget state;
+    if (newest.value != null) {
+      state = const EmptyNote(
+        '아직 카드가 없어요',
+        message: '새 카드가 올라오면 여기서 볼 수 있어요.',
+        icon: AppIcons.cards,
+      );
+    } else if (newest.hasError) {
+      state = LoadFailed(onRetry: () => ref.invalidate(newCardsProvider));
+    } else {
+      return const Loading();
+    }
+    return CenteredState(onRefresh: _refresh, child: state);
+  }
+
   @override
   Widget build(BuildContext context) {
     final seen = {for (final e in ref.watch(viewedProvider)) e.cardId};
-    final interests = ref.watch(interestsProvider);
-    final matched = [
-      ...cards.where((c) => c.categories.any(interests.contains)),
-    ];
+    final newest = ref.watch(newCardsProvider);
+    List<TriviaCard> listOf(AsyncValue<List<TriviaCard>> v) =>
+        v.value ?? const [];
+    final fresh = listOf(newest);
+    final matched = listOf(ref.watch(interestCardsProvider));
+    final hot = listOf(ref.watch(trendingProvider));
+    final topLiked = listOf(ref.watch(topLikedProvider(_periods[_period]!)));
+    // 관심 분야 카드에서 3장씩 돌려 가며 추천합니다. 없으면 새로 올라온 카드에서.
+    final pool = matched.isEmpty ? fresh : matched;
     final recommended = [
-      for (var i = 0; i < 3; i++) cards[(_recommendStart + i) % cards.length],
+      for (var i = 0; i < pool.length && i < 3; i++)
+        pool[(_recommendStart + i) % pool.length],
     ];
     Widget dim(TriviaCard card, Widget child) =>
         Opacity(opacity: seen.contains(card.id) ? 0.78 : 1, child: child);
@@ -52,114 +92,118 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
       ),
       // 당겨서 새로고침하면 추천 카드가 바뀝니다.
-      body: RefreshIndicator(
-        onRefresh: () async => setState(() => _recommendStart += 3),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(top: 10, bottom: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Recommended(key: ValueKey(_recommendStart), cards: recommended),
-              const SizedBox(height: 10),
-              const Inset(child: _QuizCard()),
-              const SizedBox(height: 10),
-              const Inset(child: AdSlot.banner()),
-              const SizedBox(height: AppDimens.sectionGap),
-              Inset(
-                child: SectionHeader(
-                  '지금 화제',
-                  action: '더보기',
-                  onAction: () => context.push('${Routes.cardList}?kind=hot'),
-                ),
-              ),
-              HorizontalStrip(
-                children: [
-                  for (final c in [cards[2], cards[0], cards[1], cards[5]])
-                    dim(c, _WideCard(c)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Inset(
-                child: Row(
+      body: fresh.isEmpty
+          ? _empty(newest)
+          : RefreshIndicator(
+              onRefresh: _refresh,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(top: 10, bottom: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Text(
-                        '좋아요 많은 카드',
-                        style: ts(14, weight: FontWeight.w700),
+                    _Recommended(
+                      key: ValueKey(_recommendStart),
+                      cards: recommended,
+                    ),
+                    const SizedBox(height: 10),
+                    const Inset(child: _QuizCard()),
+                    const SizedBox(height: 10),
+                    const Inset(child: AdSlot.banner()),
+                    const SizedBox(height: AppDimens.sectionGap),
+                    Inset(
+                      child: SectionHeader(
+                        '지금 화제',
+                        action: '더보기',
+                        onAction: () =>
+                            context.push('${Routes.cardList}?kind=hot'),
                       ),
                     ),
-                    // 순위 데이터가 없어 지금은 기간 이름만 바뀝니다.
-                    MoreMenu(
-                      actions: [
-                        for (final p in _periods)
-                          MenuAction(p, () => setState(() => _period = p)),
+                    HorizontalStrip(
+                      children: [
+                        for (final c in hot.take(8)) dim(c, _WideCard(c)),
                       ],
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            Text(
-                              _period,
-                              style: ts(11.5, color: AppColors.secondary),
+                    ),
+                    const SizedBox(height: 10),
+                    Inset(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '좋아요 많은 카드',
+                              style: ts(14, weight: FontWeight.w700),
                             ),
-                            const AppIcon(
-                              AppIcons.down,
-                              size: 12,
-                              color: AppColors.secondary,
+                          ),
+                          MoreMenu(
+                            actions: [
+                              for (final p in _periods.keys)
+                                MenuAction(
+                                  p,
+                                  () => setState(() => _period = p),
+                                ),
+                            ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    _period,
+                                    style: ts(11.5, color: AppColors.secondary),
+                                  ),
+                                  const AppIcon(
+                                    AppIcons.down,
+                                    size: 12,
+                                    color: AppColors.secondary,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Inset(
+                      child: ListCard(
+                        children: [
+                          for (final (i, c) in topLiked.take(3).indexed)
+                            dim(c, RankRow(rank: i + 1, card: c)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppDimens.sectionGap),
+                    const Inset(child: AdSlot.banner()),
+                    const SizedBox(height: AppDimens.sectionGap),
+                    Inset(
+                      child: SectionHeader(
+                        '내 관심 분야',
+                        action: '편집',
+                        onAction: () => context.push(Routes.interests),
+                      ),
+                    ),
+                    HorizontalStrip(
+                      children: [for (final c in matched) dim(c, _MiniCard(c))],
+                    ),
+                    const SizedBox(height: 10),
+                    Inset(
+                      child: SectionHeader(
+                        '새로 올라온',
+                        action: '더보기',
+                        onAction: () =>
+                            context.push('${Routes.cardList}?kind=new'),
+                      ),
+                    ),
+                    Inset(
+                      child: ListCard(
+                        children: [
+                          for (final c in fresh.take(5)) dim(c, CompactRow(c)),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
-              Inset(
-                child: ListCard(
-                  children: [
-                    for (final (i, c) in cards.take(3).indexed)
-                      dim(c, RankRow(rank: i + 1, card: c)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppDimens.sectionGap),
-              const Inset(child: AdSlot.banner()),
-              const SizedBox(height: AppDimens.sectionGap),
-              Inset(
-                child: SectionHeader(
-                  '내 관심 분야',
-                  action: '편집',
-                  onAction: () => context.push(Routes.interests),
-                ),
-              ),
-              HorizontalStrip(
-                children: [
-                  for (final c in matched.isEmpty ? cards : matched)
-                    dim(c, _MiniCard(c)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Inset(
-                child: SectionHeader(
-                  '새로 올라온',
-                  action: '더보기',
-                  onAction: () => context.push('${Routes.cardList}?kind=new'),
-                ),
-              ),
-              Inset(
-                child: ListCard(
-                  children: [
-                    for (final c in cards.where((c) => c.newLabel != null))
-                      dim(c, CompactRow(c)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }

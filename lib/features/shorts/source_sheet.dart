@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/load_failed.dart';
 import '../../shared/widgets.dart';
+import '../../state/api_providers.dart';
 
 /// 숏츠의 "참고한 출처" 시트.
 Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
@@ -22,9 +25,14 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
         go();
       }
 
-      return SafeArea(
-        top: false,
-        child: SingleChildScrollView(
+      // 목록 카드에는 출처가 없으므로 상세를 받아 옵니다.
+      Widget content(WidgetRef ref) {
+        final detail = card.sources.isEmpty
+            ? ref.watch(cardDetailProvider(card.id))
+            : null;
+        final loaded = detail == null || detail.hasValue;
+        final sources = detail?.value?.sources ?? card.sources;
+        return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,7 +53,7 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
                 children: [
                   Expanded(
                     child: Text(
-                      '참고한 출처 ${card.sources.length}',
+                      loaded ? '참고한 출처 ${sources.length}' : '참고한 출처',
                       style: ts(15, weight: FontWeight.w700),
                     ),
                   ),
@@ -71,7 +79,17 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
                   ),
                 ],
               ),
-              for (final s in card.sources)
+              if (!loaded)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: detail.hasError
+                      ? LoadFailed(
+                          onRetry: () =>
+                              ref.invalidate(cardDetailProvider(card.id)),
+                        )
+                      : const Loading(),
+                ),
+              for (final s in sources)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: CardBox(
@@ -159,7 +177,12 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
               ),
             ],
           ),
-        ),
+        );
+      }
+
+      return SafeArea(
+        top: false,
+        child: Consumer(builder: (_, ref, _) => content(ref)),
       );
     },
   );

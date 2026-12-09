@@ -1,5 +1,19 @@
 class CardSource {
-  const CardSource(this.initial, this.name, this.domain, [this.tag]);
+  const CardSource(this.initial, this.name, this.domain, [this.tag, this.link]);
+
+  /// 서버 상세 응답의 출처 `{name, domain, url, title}`.
+  factory CardSource.fromJson(Map<String, dynamic> json) {
+    final domain = '${json['domain'] ?? ''}';
+    final given = '${json['name'] ?? ''}'.trim();
+    final name = given.isEmpty ? domain : given;
+    return CardSource(
+      name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase(),
+      name,
+      domain,
+      null,
+      json['url'] as String?,
+    );
+  }
 
   final String initial;
   final String name;
@@ -8,7 +22,32 @@ class CardSource {
   /// '필수', '권유' 또는 없음.
   final String? tag;
 
-  Uri get url => Uri.https(domain);
+  /// 참고한 글의 주소. 없으면 null.
+  final String? link;
+
+  /// 글 주소가 웹 주소면 그 글을, 아니면 사이트 첫 화면을 엽니다.
+  Uri get url {
+    final article = Uri.tryParse(link ?? '');
+    return article != null &&
+            (article.isScheme('https') || article.isScheme('http'))
+        ? article
+        : Uri.https(domain);
+  }
+}
+
+/// 카드 그림의 출처 표시. 항목마다 없을 수 있습니다.
+class ImageCredit {
+  const ImageCredit({this.author, this.license, this.sourceUrl});
+
+  final String? author;
+  final String? license;
+  final String? sourceUrl;
+}
+
+/// 빈 글자는 없는 것으로 봅니다.
+String? _text(Object? value) {
+  final text = '${value ?? ''}'.trim();
+  return text.isEmpty ? null : text;
 }
 
 class TriviaCard {
@@ -24,11 +63,16 @@ class TriviaCard {
     required this.sources,
     required this.views,
     required this.likes,
+    this.tags = const [],
+    this.imageUrl,
+    this.imageCredit,
+    this.rawBody,
+    this.rawShortBody,
     this.keyword,
     this.newLabel,
   });
 
-  final int id;
+  final String id;
   final String title;
   final List<String> categories;
   final String oneLine;
@@ -39,10 +83,100 @@ class TriviaCard {
   final List<CardSource> sources;
   final int views;
   final int likes;
+
+  /// 상세 응답에만 있습니다.
+  final List<String> tags;
+
+  /// 그림이 없거나 깨진 것으로 표시되면 null.
+  final String? imageUrl;
+  final ImageCredit? imageCredit;
+
+  /// 서버가 보낸 마크다운 원문. 빈 줄까지 그대로입니다.
+  final String? rawBody;
+  final String? rawShortBody;
+
+  String get bodyText => rawBody ?? body.join('\n');
+  String get shortBodyText => rawShortBody ?? shortBody.join('\n');
   final String? keyword;
 
   /// 새로 올라온 카드의 "방금" 같은 표시.
   final String? newLabel;
+
+  /// 서버 카드 목록/상세 응답(JSON)을 카드로 바꿉니다. [categoryNames]는 카테고리 id → 이름.
+  factory TriviaCard.fromJson(
+    Map<String, dynamic> json,
+    Map<int, String> categoryNames, {
+    String? body,
+    List<dynamic>? tags,
+    List<dynamic>? sources,
+  }) {
+    List<String> paragraphs(String? text) => [
+      for (final p in (text ?? '').split('\n'))
+        if (p.trim().isNotEmpty) p.trim(),
+    ];
+    final summary = [
+      for (final line in (json['summary'] as List? ?? const []))
+        if ('$line'.trim().isNotEmpty) '$line',
+    ];
+    final created = DateTime.tryParse('${json['createdAt']}');
+    final categoryId = json['categoryId'] as int?;
+    final credit = json['imageCredit'] as Map<String, dynamic>?;
+    return TriviaCard(
+      id: '${json['id']}',
+      title: '${json['title']}',
+      categories: [categoryNames[categoryId] ?? '기타'],
+      oneLine: summary.isEmpty ? '' : summary.first,
+      summary: summary,
+      shortBody: paragraphs(json['shortBody'] as String?),
+      point: '${json['point'] ?? ''}',
+      body: paragraphs(body ?? json['shortBody'] as String?),
+      // 출처와 태그는 상세 응답에만 있습니다.
+      sources: [
+        for (final s in sources ?? const [])
+          CardSource.fromJson(s as Map<String, dynamic>),
+      ],
+      tags: [
+        for (final t in tags ?? const [])
+          if ('$t'.trim().isNotEmpty) '$t'.trim(),
+      ],
+      views: (json['viewCount'] as num?)?.toInt() ?? 0,
+      likes: (json['likeCount'] as num?)?.toInt() ?? 0,
+      newLabel: _newLabel(created),
+      rawBody: body ?? json['shortBody'] as String?,
+      rawShortBody: json['shortBody'] as String?,
+      imageUrl: _text(json['imageUrl']),
+      imageCredit: credit == null
+          ? null
+          : ImageCredit(
+              author: _text(credit['author']),
+              license: _text(credit['license']),
+              sourceUrl: _text(credit['sourceUrl']),
+            ),
+    );
+  }
+
+  /// 카드를 아직 못 받았을 때 보여 주는 빈 카드.
+  factory TriviaCard.placeholder(String id) => TriviaCard(
+    id: id,
+    title: '카드를 불러오는 중이에요',
+    categories: const ['기타'],
+    oneLine: '',
+    summary: const [],
+    shortBody: const [],
+    point: '',
+    body: const [],
+    sources: const [],
+    views: 0,
+    likes: 0,
+  );
+
+  static String? _newLabel(DateTime? created) {
+    if (created == null) return null;
+    final age = DateTime.now().difference(created);
+    if (age.inMinutes < 60) return '방금';
+    if (age.inHours < 24) return '오늘';
+    return null;
+  }
 
   String get category => categories.first;
   String get categoryLine => categories.join(' · ');
@@ -54,16 +188,16 @@ class CardGroup {
 
   final int id;
   final String name;
-  final List<int> cardIds;
+  final List<String> cardIds;
 
-  CardGroup copyWith({String? name, List<int>? cardIds}) =>
+  CardGroup copyWith({String? name, List<String>? cardIds}) =>
       CardGroup(id, name ?? this.name, cardIds ?? this.cardIds);
 }
 
 class ViewedEntry {
   const ViewedEntry(this.cardId, this.at);
 
-  final int cardId;
+  final String cardId;
   final DateTime at;
 }
 
@@ -84,7 +218,7 @@ class Question {
   /// 정답. 첫 번째를 대표 정답으로 보여 줍니다.
   final List<String> answers;
   final String explanation;
-  final int? cardId;
+  final String? cardId;
   final bool isOx;
 
   String get answer => answers.first;
@@ -141,5 +275,5 @@ class Inquiry {
   final String text;
   final InquiryStatus status;
   final String? reply;
-  final int? cardId;
+  final String? cardId;
 }
