@@ -1,30 +1,235 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:snapwit/app/app.dart';
+import 'package:snapwit/app/router.dart';
+import 'package:snapwit/data/sample_data.dart';
+import 'package:snapwit/features/shorts/shorts_screen.dart';
+import 'package:snapwit/shared/format.dart';
+import 'package:snapwit/state/app_state.dart';
 
-import 'package:snapwit/main.dart';
+/// 테스트에서는 글꼴을 내려받지 않고 시스템 글꼴을 씁니다.
+Future<ProviderContainer> pumpApp(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.reset);
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const SnapWitApp()),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+Finder tab(String label) =>
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+
+Finder appBarTitle(String text) => find.descendant(
+  of: find.byType(AppBar),
+  matching: find.text(text, findRichText: true),
+);
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(text).last);
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('하단 탭 4개로 이동할 수 있다', (tester) async {
+    await pumpApp(tester);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(appBarTitle('SnapWit'), findsOneWidget);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    expect(find.text('상세 보기'), findsOneWidget);
+    for (final label in ['기록', '설정']) {
+      await tester.tap(tab(label));
+      await tester.pumpAndSettle();
+      expect(appBarTitle(label), findsOneWidget);
+    }
+    await tester.tap(tab('홈'));
+    await tester.pumpAndSettle();
+    expect(appBarTitle('SnapWit'), findsOneWidget);
+    expect(tester.getSize(find.byType(NavigationBar)).height, 56);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  for (final size in const [Size(390, 844), Size(360, 640)]) {
+    for (final loggedIn in [true, false]) {
+      testWidgets('모든 화면이 오류 없이 열린다 $size 로그인 $loggedIn', (tester) async {
+        final container = await pumpApp(tester, size: size);
+        if (!loggedIn) container.read(sessionProvider.notifier).logOut();
+        final router = container.read(routerProvider);
+        for (final route in [
+          Routes.home,
+          '${Routes.cardList}?kind=hot',
+          Routes.shorts,
+          Routes.history,
+          Routes.viewed,
+          Routes.solved,
+          Routes.group(Routes.likedGroup),
+          Routes.group('1'),
+          Routes.settings,
+          Routes.account,
+          Routes.sources,
+          Routes.inquiries,
+          Routes.licenses,
+          Routes.privacy,
+          Routes.card(0),
+          Routes.search,
+          Routes.quiz,
+          Routes.interests,
+          Routes.sourceSettings,
+          Routes.inquiry(cardId: 0),
+        ]) {
+          router.go(route);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: route);
+          // 끝까지 내려도 오류가 없어야 합니다.
+          final lists = find.byType(Scrollable);
+          if (lists.evaluate().isNotEmpty) {
+            await tester.drag(lists.first, const Offset(0, -1500));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: '$route 스크롤');
+          }
+        }
+      });
+    }
+  }
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('게스트가 좋아요를 누르면 로그인 안내가 뜬다', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(sessionProvider.notifier).logOut();
+    container.read(routerProvider).push(Routes.card(1));
+    await tester.pumpAndSettle();
+
+    await tapText(tester, '좋아요');
+    expect(find.text('로그인 후 쓸 수 있어요'), findsOneWidget);
+    expect(container.read(libraryProvider).liked, isNot(contains(1)));
+
+    await tapText(tester, 'Google로 연동');
+    expect(container.read(libraryProvider).liked, contains(1));
+  });
+
+  testWidgets('북마크는 그룹을 골라 담는다', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(routerProvider).push(Routes.card(2));
+    await tester.pumpAndSettle();
+
+    await tapText(tester, '북마크');
+    await tapText(tester, '과학');
+    await tapText(tester, '완료');
+    final science = container.read(libraryProvider).groups[1];
+    expect(science.cardIds, contains(2));
+  });
+
+  testWidgets('퀴즈 5문제를 풀고 광고를 보면 10문제가 더 열린다', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(solvedProvider.notifier).clear();
+    container.read(routerProvider).push(Routes.quiz);
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < dailyQuestions.length; i++) {
+      final q = dailyQuestions[i];
+      if (q.isOx) {
+        await tapText(tester, q.answer);
+      } else {
+        await tester.enterText(find.byType(TextField), ' 수 소 ');
+        await tester.pumpAndSettle();
+        await tapText(tester, '정답 확인');
+      }
+      await tapText(tester, i == dailyQuestions.length - 1 ? '결과 보기' : '다음 문제');
+    }
+    expect(find.text('5문제 중 5문제 정답'), findsOneWidget);
+    expect(container.read(solvedProvider), hasLength(5));
+
+    await tapText(tester, '광고 보고 10문제 더 풀기');
+    expect(container.read(quizProvider).questions, hasLength(15));
+    expect(find.text('추가 1/10'), findsOneWidget);
+  });
+
+  testWidgets('숏츠 광고는 5초 뒤에 건너뛸 수 있다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('5초 후 건너뛰기'), findsOneWidget);
+    await tester.pump(const Duration(seconds: adSkipSeconds));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('건너뛰기'));
+    await tester.pumpAndSettle();
+    expect(find.text(keepAll('꿀은 몇 천 년이 지나도 상하지 않아요')), findsNothing);
+    expect(find.text(keepAll('에펠탑은 여름에 조금 더 높아져요')), findsOneWidget);
+  });
+
+  testWidgets('숏츠 검색창은 카드를 넘기면 가려지고 누르면 검색 화면이 열린다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('궁금한 잡지식 검색'), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('궁금한 잡지식 검색'), findsNothing);
+
+    await tester.tapAt(const Offset(195, 8));
+    await tester.pumpAndSettle();
+    expect(find.text('궁금한 잡지식 검색'), findsOneWidget);
+    await tester.tap(find.text('궁금한 잡지식 검색'));
+    await tester.pumpAndSettle();
+    expect(find.text('최근 검색'), findsOneWidget);
+  });
+
+  test('기록 일시정지와 게스트는 본 정보를 쌓지 않는다', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final viewed = container.read(viewedProvider.notifier)..clear();
+
+    container.read(sessionProvider.notifier).setPaused(true);
+    viewed.record(1);
+    container.read(sessionProvider.notifier)
+      ..setPaused(false)
+      ..logOut();
+    viewed.record(1);
+    expect(container.read(viewedProvider), isEmpty);
+
+    container.read(sessionProvider.notifier).logIn();
+    viewed
+      ..record(1)
+      ..record(2)
+      ..record(1);
+    expect(container.read(viewedProvider).map((e) => e.cardId), [1, 2]);
+  });
+
+  test('출처 도메인은 형식과 중복을 확인한다', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final sources = container.read(sourcesProvider.notifier);
+    expect(sources.addSite('hello'), isNotNull);
+    expect(sources.addSite('https://example.com/'), isNull);
+    expect(sources.addSite('example.com'), isNotNull);
+  });
+
+  test('단답형은 띄어쓰기를 무시한다', () {
+    expect(dailyQuestions[1].accepts(' 과산화 수소 '), isTrue);
+    expect(dailyQuestions[1].accepts('당'), isFalse);
+  });
+
+  test('광고 카드는 세 번째와 이후 9장마다 들어간다', () {
+    final slides = shortsSlides(30);
+    final ads = [
+      for (var i = 0; i < slides.length; i++)
+        if (slides[i] == null) i,
+    ];
+    expect(ads, [2, 12, 22, 32]);
   });
 }
