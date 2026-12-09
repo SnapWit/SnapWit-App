@@ -13,6 +13,24 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 1), blurRadius: 3),
   ];
 
+  /// 검색의 분야 칩: 칩보다 조금 더 떠 있습니다.
+  static const chipRaised = [
+    BoxShadow(color: Color(0x2412343B), offset: Offset(0, 1), blurRadius: 3),
+    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 4), blurRadius: 10),
+  ];
+
+  /// 퀴즈 O/X 카드
+  static const choiceCard = [
+    BoxShadow(color: Color(0x3312343B), offset: Offset(0, 3), blurRadius: 6),
+    BoxShadow(color: Color(0x4D12343B), offset: Offset(0, 12), blurRadius: 26),
+  ];
+
+  /// 숏츠 카드
+  static const shortCard = [
+    BoxShadow(color: Color(0x2412343B), offset: Offset(0, 2), blurRadius: 4),
+    BoxShadow(color: Color(0x3D12343B), offset: Offset(0, 12), blurRadius: 30),
+  ];
+
   /// 민트 버튼
   static const button = [
     BoxShadow(color: Color(0x591B9B6C), offset: Offset(0, 2), blurRadius: 6),

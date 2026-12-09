@@ -177,17 +177,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: AppDimens.sectionGap),
                     Inset(
                       child: SectionHeader(
-                        '내 관심 분야',
-                        action: '편집',
-                        onAction: () => context.push(Routes.interests),
-                      ),
-                    ),
-                    HorizontalStrip(
-                      children: [for (final c in matched) dim(c, _MiniCard(c))],
-                    ),
-                    const SizedBox(height: 10),
-                    Inset(
-                      child: SectionHeader(
                         '새로 올라온',
                         action: '더보기',
                         onAction: () =>
@@ -198,6 +187,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         for (final c in fresh.take(8)) dim(c, _NewCard(c)),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    Inset(
+                      child: SectionHeader(
+                        '내 관심 분야',
+                        action: '편집',
+                        onAction: () => context.push(Routes.interests),
+                      ),
+                    ),
+                    Inset(
+                      child: _InterestList([
+                        for (final c in matched.take(4))
+                          dim(c, _InterestTile(c)),
+                      ]),
                     ),
                   ],
                 ),
@@ -481,50 +484,76 @@ class _NewCard extends StatelessWidget {
   }
 }
 
-class _MiniCard extends StatelessWidget {
-  const _MiniCard(this.card);
+/// 내 관심 분야: 사진 없이 세로로 쌓은 타일. 칸 사이는 1px 선입니다.
+class _InterestList extends StatelessWidget {
+  const _InterestList(this.tiles);
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: AppShadows.card,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, tile) in tiles.indexed) ...[
+              if (i > 0) const Divider(height: 1, color: Color(0xFFE3EAEC)),
+              tile,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InterestTile extends StatelessWidget {
+  const _InterestTile(this.card);
 
   final TriviaCard card;
 
   @override
   Widget build(BuildContext context) {
-    return CardBox(
-      width: 132,
-      constraints: const BoxConstraints(minHeight: 118),
+    return InkWell(
       onTap: () => openCard(context, card.id),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            card.category,
-            style: ts(10, weight: FontWeight.w500, color: AppColors.secondary),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text(
-              keepAll(card.title),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: ts(
-                13,
-                weight: FontWeight.w700,
-                height: 1.4,
-                spacing: -0.13,
-              ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    card.category,
+                    style: ts(
+                      10.5,
+                      weight: FontWeight.w700,
+                      color: AppColors.mintDark,
+                    ),
+                  ),
+                ),
+                Stat.views(card.views),
+                const SizedBox(width: 7),
+                Stat.likes(card.likes),
+              ],
             ),
-          ),
-          Wrap(
-            spacing: 7,
-            children: [
-              Stat.views(card.views),
-              card.newLabel == null
-                  ? Stat.likes(card.likes)
-                  : Text(card.newLabel!, style: ts(9.5, color: AppColors.meta)),
-            ],
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              keepAll(card.title),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ts(14, weight: FontWeight.w700, height: 1.4),
+            ),
+          ],
+        ),
       ),
     );
   }

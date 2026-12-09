@@ -99,7 +99,13 @@ class _ShortsPager extends ConsumerStatefulWidget {
 }
 
 class _ShortsScreenState extends ConsumerState<_ShortsPager> {
-  final _pages = PageController();
+  /// 카드 양옆에 이웃 카드가 6px씩 보이도록, 페이지 폭을 (화면 − 18)로 잡습니다.
+  /// 카드는 페이지 안쪽 3px 여백을 두어 화면 가장자리에서 12px 떨어집니다.
+  late final _pages = PageController(
+    viewportFraction:
+        (MediaQuery.sizeOf(context).width - 18) /
+        MediaQuery.sizeOf(context).width,
+  );
 
   /// 값은 `widget.cards`의 번호이고, null은 광고 카드입니다.
   late final _slides = shortsSlides(widget.cards.length);
@@ -107,8 +113,6 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   var _index = 0;
   var _folded = false;
 
-  /// 검색창은 화면에 들어오면 보이고, 카드를 넘기면 위로 올라가 가려집니다.
-  var _searchShown = true;
   var _countdown = 0;
   Timer? _timer;
 
@@ -139,7 +143,6 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
     final lockedAd = _slides[index] == null && !_watchedAds.contains(index);
     setState(() {
       _index = index;
-      _searchShown = false;
       _countdown = lockedAd ? adSkipSeconds : 0;
     });
     if (lockedAd) {
@@ -167,42 +170,21 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   Widget build(BuildContext context) {
     final cardId = _slides[_index];
     return Scaffold(
+      backgroundColor: AppColors.feedBackground,
       body: SafeArea(
         bottom: false,
-        child: Stack(
+        child: Column(
           children: [
-            Column(
-              children: [
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  alignment: Alignment.topCenter,
-                  child: _searchShown
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => context.push(Routes.search),
-                            child: SearchPill(onTap: () {}),
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-                Expanded(child: _pager(cardId)),
-              ],
-            ),
-            // 가려졌을 때 맨 위 줄을 누르면 다시 내려옵니다.
-            if (!_searchShown)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: 24,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => setState(() => _searchShown = true),
-                ),
+            // 검색창은 항상 보입니다.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.push(Routes.search),
+                child: SearchPill(onTap: () {}),
               ),
+            ),
+            Expanded(child: _pager(cardId)),
           ],
         ),
       ),
@@ -231,10 +213,7 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
                 index: i,
                 fallback: _index,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
                   child: id == null
                       ? _AdCard(
                           countdown: i == _index ? _countdown : 0,
@@ -285,6 +264,9 @@ class _PageFlip extends StatelessWidget {
   static const _tilt = 0.09;
   static const _drop = 28.0;
 
+  /// 이웃 카드는 현재 카드보다 작게 보입니다(위로 34, 아래로 38쯤 짧게).
+  static const _neighborScale = 0.85;
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -299,7 +281,13 @@ class _PageFlip extends StatelessWidget {
           alignment: Alignment.bottomCenter,
           transform: Matrix4.identity()
             ..translateByDouble(0.0, delta.abs() * _drop, 0.0, 1.0)
-            ..rotateZ(-delta * _tilt),
+            ..rotateZ(-delta * _tilt)
+            ..scaleByDouble(
+              1 - delta.abs() * (1 - _neighborScale),
+              1 - delta.abs() * (1 - _neighborScale),
+              1.0,
+              1.0,
+            ),
           child: child,
         );
       },

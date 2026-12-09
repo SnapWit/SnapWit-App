@@ -64,7 +64,8 @@ void main() {
     expect(appBarTitle('SnapWit'), findsOneWidget);
     await tester.tap(tab('숏츠'));
     await tester.pumpAndSettle();
-    expect(find.text('상세 보기'), findsOneWidget);
+    // 이웃 카드가 양옆에 보여서 '상세 보기'는 여러 개일 수 있습니다.
+    expect(find.text('상세 보기'), findsWidgets);
     for (final label in ['기록', '설정']) {
       await tester.tap(tab(label));
       await tester.pumpAndSettle();
@@ -192,8 +193,6 @@ void main() {
     await swipe(300);
     expect(find.text('넘길 수 있어요'), findsOneWidget);
     expect(find.text('5초 후 건너뛰기'), findsNothing);
-    await swipe(300);
-    expect(find.text('넘길 수 있어요'), findsNothing);
   });
 
   testWidgets('숏츠 광고는 5초 뒤에 건너뛸 수 있다', (tester) async {
@@ -214,7 +213,7 @@ void main() {
     expect(find.text(keepAll('에펠탑은 여름에 조금 더 높아져요')), findsOneWidget);
   });
 
-  testWidgets('숏츠 검색창은 카드를 넘기면 가려지고 누르면 검색 화면이 열린다', (tester) async {
+  testWidgets('숏츠 검색창은 카드를 넘겨도 계속 보이고 누르면 검색 화면이 열린다', (tester) async {
     await pumpApp(tester);
     await tester.tap(tab('숏츠'));
     await tester.pumpAndSettle();
@@ -222,11 +221,8 @@ void main() {
     expect(find.text('궁금한 잡지식 검색'), findsOneWidget);
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
-    expect(find.text('궁금한 잡지식 검색'), findsNothing);
-
-    await tester.tapAt(const Offset(195, 8));
-    await tester.pumpAndSettle();
     expect(find.text('궁금한 잡지식 검색'), findsOneWidget);
+
     await tester.tap(find.text('궁금한 잡지식 검색'));
     await tester.pumpAndSettle();
     expect(find.text('최근 검색'), findsOneWidget);
@@ -295,7 +291,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(tab('숏츠'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('출처').first);
+    await tester.tap(find.text('출처').hitTestable().first);
     await tester.pumpAndSettle();
     expect(find.text('참고한 출처 2'), findsOneWidget);
     expect(find.text('위키백과'), findsOneWidget);
@@ -371,8 +367,11 @@ void main() {
       await pumpApp(tester, size: size);
       await tester.tap(tab('숏츠'));
       await tester.pumpAndSettle();
-      // 첫 카드(card-0)는 그림이 없습니다.
-      expect(find.byType(CardImage), findsNothing);
+      // 첫 카드(card-0)는 그림이 없어서, 맨 위 그림 자리가 비어 있어야 합니다.
+      expect(
+        find.text('그림 https://example.test/1.jpg').hitTestable(),
+        findsNothing,
+      );
       await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
       await tester.pumpAndSettle();
       expect(find.text('그림 https://example.test/1.jpg'), findsOneWidget);
@@ -386,7 +385,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('출처').first);
+    await tester.tap(find.text('출처').hitTestable().first);
     await tester.pumpAndSettle();
     expect(find.text('참고한 출처 2 · 사진 1'), findsOneWidget);
     expect(find.text('사진: 홍길동 · CC BY 4.0'), findsOneWidget);

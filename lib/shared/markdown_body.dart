@@ -64,19 +64,19 @@ List<BodyBlock> parseBody(String source) {
 abstract final class _Style {
   static const marker = Color(0xFFCFF1E4);
 
+  // 숏츠(compact)는 본문 15, 소제목 16으로 조금 작게 씁니다.
   static TextStyle paragraph(bool compact) => compact
-      ? ts(12, color: AppColors.bodyText, height: 1.7)
+      ? ts(15, color: AppColors.bodyText, height: 1.75, spacing: -0.15)
       : ts(16, color: AppColors.bodyText, height: 1.75, spacing: -0.16);
 
   static TextStyle lead() =>
       ts(19, weight: FontWeight.w800, height: 1.55, spacing: -0.38);
 
   static TextStyle heading(bool compact) => compact
-      ? ts(12.5, weight: FontWeight.w800, height: 1.5)
+      ? ts(16, weight: FontWeight.w800, height: 1.4, spacing: -0.16)
       : ts(17, weight: FontWeight.w800, height: 1.4, spacing: -0.17);
 
-  static TextStyle callout(bool compact) =>
-      ts(compact ? 11.5 : 15, height: 1.6);
+  static TextStyle callout(bool compact) => ts(compact ? 13 : 15, height: 1.6);
 
   static TextStyle label(bool compact) => ts(
     compact ? 10.5 : 12,
@@ -109,7 +109,7 @@ class MarkdownBody extends StatelessWidget {
 
   final String text;
 
-  /// 숏츠용: 작게 쓰고, 상자는 두 줄까지만 보여 줍니다.
+  /// 숏츠용: 글자를 조금 줄이고, 상자는 두 줄까지만 보여 줍니다.
   final bool compact;
 
   @override
@@ -123,32 +123,30 @@ class MarkdownBody extends StatelessWidget {
   Widget _block(BodyBlock block) {
     Widget rich(TextStyle style) =>
         Text.rich(TextSpan(children: _spans(block.text)), style: style);
-    final gap = compact ? 8.0 : 16.0;
+    final gap = compact ? 14.0 : 16.0;
     switch (block.kind) {
       case BodyBlockKind.paragraph:
       case BodyBlockKind.lead:
         return Padding(
           padding: EdgeInsets.only(bottom: gap),
           child: rich(
-            block.kind == BodyBlockKind.lead && !compact
+            block.kind == BodyBlockKind.lead
                 ? _Style.lead()
                 : _Style.paragraph(compact),
           ),
         );
       case BodyBlockKind.heading:
-        if (compact) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: rich(_Style.heading(true)),
-          );
-        }
         return Container(
-          margin: const EdgeInsets.only(top: 8, bottom: 8),
+          // 소제목은 위 20(숏츠) / 8(상세), 아래 10(숏츠) / 8(상세).
+          margin: EdgeInsets.only(
+            top: compact ? 20 : 8,
+            bottom: compact ? 10 : 8,
+          ),
           padding: const EdgeInsets.only(left: 10),
           decoration: const BoxDecoration(
             border: Border(left: BorderSide(color: AppColors.mint, width: 4)),
           ),
-          child: rich(_Style.heading(false)),
+          child: rich(_Style.heading(compact)),
         );
       case BodyBlockKind.callout:
         return Container(
