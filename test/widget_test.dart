@@ -164,6 +164,31 @@ void main() {
     expect(find.text('추가 1/10'), findsOneWidget);
   });
 
+  testWidgets('이미 본 광고는 돌아와도 다시 기다리지 않는다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+
+    Future<void> swipe(double dx) async {
+      await tester.fling(find.byType(PageView), Offset(dx, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    await swipe(-300);
+    await swipe(-300);
+    expect(find.text('5초 후 건너뛰기'), findsOneWidget);
+    // 건너뛰기를 누르지 않고 5초만 기다린 뒤 그냥 넘깁니다.
+    await tester.pump(const Duration(seconds: adSkipSeconds));
+    await tester.pumpAndSettle();
+    await swipe(-300);
+    // 다시 광고로 돌아와도 기다릴 필요가 없습니다.
+    await swipe(300);
+    expect(find.text('넘길 수 있어요'), findsOneWidget);
+    expect(find.text('5초 후 건너뛰기'), findsNothing);
+    await swipe(300);
+    expect(find.text('넘길 수 있어요'), findsNothing);
+  });
+
   testWidgets('숏츠 광고는 5초 뒤에 건너뛸 수 있다', (tester) async {
     await pumpApp(tester);
     await tester.tap(tab('숏츠'));
