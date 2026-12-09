@@ -30,6 +30,10 @@ List<int?> shortsSlides(int cardCount) {
   return slides;
 }
 
+/// 이미 5초를 기다린 광고 카드 번호. 다시 돌아와도 또 기다리지 않게 합니다.
+/// 피드를 새로 받으면 광고도 새로 시작합니다.
+final watchedAdsProvider = Provider<Set<int>>((ref) => <int>{});
+
 /// 서버에서 숏츠 카드를 받아 와 [_ShortsPager]에 넘깁니다.
 class ShortsScreen extends ConsumerWidget {
   const ShortsScreen({super.key});
@@ -38,6 +42,7 @@ class ShortsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     Future<void> refresh() async {
       try {
+        ref.read(watchedAdsProvider).clear();
         ref.invalidate(shortsFeedProvider);
         await ref.read(shortsFeedProvider.future);
       } catch (_) {
@@ -98,7 +103,7 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
 
   /// 값은 `widget.cards`의 번호이고, null은 광고 카드입니다.
   late final _slides = shortsSlides(widget.cards.length);
-  final _skippedAds = <int>{};
+  late final _watchedAds = ref.read(watchedAdsProvider);
   var _index = 0;
   var _folded = false;
 
@@ -131,7 +136,7 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
 
   void _onPage(int index) {
     _timer?.cancel();
-    final lockedAd = _slides[index] == null && !_skippedAds.contains(index);
+    final lockedAd = _slides[index] == null && !_watchedAds.contains(index);
     setState(() {
       _index = index;
       _searchShown = false;
@@ -140,14 +145,18 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
     if (lockedAd) {
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
         setState(() => _countdown--);
-        if (_countdown <= 0) timer.cancel();
+        if (_countdown <= 0) {
+          // 다 기다렸으면 넘기지 않고 지나가도 다시 기다리지 않습니다.
+          _watchedAds.add(index);
+          timer.cancel();
+        }
       });
     }
     _record(index);
   }
 
   void _skip() {
-    _skippedAds.add(_index);
+    _watchedAds.add(_index);
     _pages.nextPage(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOut,
@@ -217,21 +226,26 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
             onPageChanged: _onPage,
             itemBuilder: (context, i) {
               final id = _slides[i];
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+              return _PageFlip(
+                controller: _pages,
+                index: i,
+                fallback: _index,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: id == null
+                      ? _AdCard(
+                          countdown: i == _index ? _countdown : 0,
+                          onSkip: _skip,
+                        )
+                      : ShortCard(
+                          card: widget.cards[id],
+                          onSources: () =>
+                              showSourceSheet(context, widget.cards[id]),
+                        ),
                 ),
-                child: id == null
-                    ? _AdCard(
-                        countdown: i == _index ? _countdown : 0,
-                        onSkip: _skip,
-                      )
-                    : ShortCard(
-                        card: widget.cards[id],
-                        onSources: () =>
-                            showSourceSheet(context, widget.cards[id]),
-                      ),
               );
             },
           ),
@@ -247,6 +261,48 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 넘기는 동안 카드가 살짝 기울고 아래로 내려갔다가 제자리로 돌아옵니다.
+class _PageFlip extends StatelessWidget {
+  const _PageFlip({
+    required this.controller,
+    required this.index,
+    required this.fallback,
+    required this.child,
+  });
+
+  final PageController controller;
+  final int index;
+
+  /// 아직 위치를 모를 때(첫 화면) 현재 페이지 번호.
+  final int fallback;
+  final Widget child;
+
+  /// 한 페이지 떨어졌을 때의 기울기(라디안)와 아래로 내려가는 정도(px).
+  static const _tilt = 0.09;
+  static const _drop = 28.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      child: child,
+      builder: (context, child) {
+        final page = controller.hasClients && controller.position.haveDimensions
+            ? controller.page ?? fallback.toDouble()
+            : fallback.toDouble();
+        final delta = (page - index).clamp(-1.0, 1.0);
+        return Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.identity()
+            ..translateByDouble(0.0, delta.abs() * _drop, 0.0, 1.0)
+            ..rotateZ(-delta * _tilt),
+          child: child,
+        );
+      },
     );
   }
 }
