@@ -6,6 +6,7 @@ import 'package:snapwit/app/router.dart';
 import 'package:snapwit/data/models.dart';
 import 'package:snapwit/data/sample_data.dart';
 import 'package:snapwit/features/shorts/shorts_screen.dart';
+import 'package:snapwit/shared/card_image.dart';
 import 'package:snapwit/shared/format.dart';
 import 'package:snapwit/shared/markdown_body.dart';
 import 'package:snapwit/state/app_state.dart';
@@ -19,12 +20,18 @@ Future<ProviderContainer> pumpApp(
   bool empty = false,
   List<String>? log,
   bool markdown = false,
+  bool brokenImages = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(
-    overrides: apiOverrides(empty: empty, log: log, markdown: markdown),
+    overrides: apiOverrides(
+      empty: empty,
+      log: log,
+      markdown: markdown,
+      brokenImages: brokenImages,
+    ),
   );
   addTearDown(container.dispose);
   await container.read(sessionProvider.notifier).logIn();
@@ -327,6 +334,71 @@ void main() {
     expect(urlOf('https://nasa.gov/a').path, '/a');
     expect(urlOf(null), Uri.https('nasa.gov'));
     expect(urlOf('javascript:alert(1)'), Uri.https('nasa.gov'));
+  });
+
+  testWidgets('카드 상세는 그림과 사진 출처를 보여 주고, 없으면 빈 그림을 보여 준다', (tester) async {
+    final container = await pumpApp(tester);
+    final router = container.read(routerProvider);
+    router.push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('그림 https://example.test/1.jpg'), findsOneWidget);
+    expect(find.text('사진: 홍길동 · CC BY 4.0'), findsOneWidget);
+
+    router.pushReplacement(Routes.card('card-2'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardImage), findsOneWidget);
+    expect(find.textContaining('그림 '), findsNothing);
+    expect(find.textContaining('사진:'), findsNothing);
+  });
+
+  testWidgets('홈의 새로 올라온 카드와 기록 카드에 그림 자리가 있다', (tester) async {
+    final container = await pumpApp(tester);
+    // 카드 8장 중 그림이 있는 건 1장이라 나머지는 빈 그림입니다.
+    expect(find.byType(CardImage, skipOffstage: false), findsWidgets);
+    expect(
+      find.text('그림 https://example.test/1.jpg', skipOffstage: false),
+      findsWidgets,
+    );
+    container.read(viewedProvider.notifier).record('card-1');
+    await tester.tap(tab('기록'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardImage), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in const [Size(390, 844), Size(360, 640)]) {
+    testWidgets('숏츠 카드의 그림은 넘치지 않고, 그림이 없으면 자리를 비우지 않는다 $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      // 첫 카드(card-0)는 그림이 없습니다.
+      expect(find.byType(CardImage), findsNothing);
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('그림 https://example.test/1.jpg'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('숏츠 출처 시트는 글 출처와 사진 출처를 따로 보여 준다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('출처').first);
+    await tester.pumpAndSettle();
+    expect(find.text('참고한 출처 2 · 사진 1'), findsOneWidget);
+    expect(find.text('사진: 홍길동 · CC BY 4.0'), findsOneWidget);
+  });
+
+  testWidgets('깨진 그림도 앱은 멀쩡하다', (tester) async {
+    final container = await pumpApp(tester, brokenImages: true);
+    container.read(routerProvider).push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('그림 '), findsNothing);
+    expect(find.byType(CardImage), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('기록 일시정지와 게스트는 본 정보를 쌓지 않는다', () async {

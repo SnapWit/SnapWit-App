@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes.dart';
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/card_image.dart';
 import '../../shared/load_failed.dart';
 import '../../shared/widgets.dart';
 import '../../state/api_providers.dart';
@@ -32,6 +33,7 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
             : null;
         final loaded = detail == null || detail.hasValue;
         final sources = detail?.value?.sources ?? card.sources;
+        final hasPhoto = card.imageUrl != null && card.imageCredit != null;
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           child: Column(
@@ -53,7 +55,11 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
                 children: [
                   Expanded(
                     child: Text(
-                      loaded ? '참고한 출처 ${sources.length}' : '참고한 출처',
+                      !loaded
+                          ? '참고한 출처'
+                          : hasPhoto
+                          ? '참고한 출처 ${sources.length} · 사진 1'
+                          : '참고한 출처 ${sources.length}',
                       style: ts(15, weight: FontWeight.w700),
                     ),
                   ),
@@ -153,6 +159,11 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
                     ),
                   ),
                 ),
+              // 사진의 출처는 글 출처와 따로 보여 줍니다.
+              if (hasPhoto) ...[
+                const SizedBox(height: 8),
+                CardImageCredit(card.imageCredit!),
+              ],
               const SizedBox(height: 12),
               Text(
                 '이 글은 위 출처를 바탕으로 AI가 정리했어요. 오류가 있으면 문의하기로 알려 주세요.',

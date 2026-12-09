@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/card_image.dart';
 import '../../shared/markdown_body.dart';
 import '../../shared/summary_block.dart';
 import '../../shared/widgets.dart';
@@ -21,6 +22,16 @@ class ShortCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 그림이 있을 때만 카드 맨 위에 고정합니다(없으면 자리를 비우지 않음).
+          if (card.imageUrl != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+              child: CardImage(
+                card,
+                height: 168,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
           Expanded(
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
