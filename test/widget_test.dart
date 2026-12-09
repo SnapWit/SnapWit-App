@@ -515,6 +515,42 @@ void main() {
     expect(seen.length, greaterThan(1));
   });
 
+  testWidgets('홈은 당겨서 새로고침하면 추천 카드가 바뀌고 겹치지 않는다', (tester) async {
+    final log = <String>[];
+    final c = await pumpApp(tester, log: log, random: Random(7));
+    List<String> ids(List<TriviaCard> l) => [for (final x in l) x.id];
+    final first = c.read(homePicksProvider);
+    expect(first.recommended, hasLength(3));
+    expect(first.interests, hasLength(4));
+    // 추천과 관심 분야 카드는 서로 겹치지 않고, 각각 중복도 없습니다.
+    expect({...ids(first.recommended), ...ids(first.interests)}, hasLength(7));
+
+    await tester.fling(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    final second = c.read(homePicksProvider);
+    expect(ids(second.recommended), isNot(ids(first.recommended)));
+    // 후보가 3장보다 많아 직전과 완전히 다른 3장이 나옵니다.
+    expect(
+      ids(second.recommended)
+          .toSet()
+          .intersection(ids(first.recommended).toSet()),
+      isEmpty,
+    );
+    expect({
+      ...ids(second.recommended),
+      ...ids(second.interests),
+    }, hasLength(7));
+    // 순위·최신순 목록은 순서를 섞지 않고 다시 받습니다.
+    expect(log.where((p) => p.endsWith('/cards/trending')), isNotEmpty);
+    expect(ids(c.read(newCardsProvider).requireValue), [
+      for (final x in fakeCards) x['id'],
+    ]);
+  });
+
   testWidgets('깨진 그림도 앱은 멀쩡하다', (tester) async {
     final container = await pumpApp(tester, brokenImages: true);
     container.read(routerProvider).push(Routes.card('card-1'));
