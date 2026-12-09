@@ -13,10 +13,11 @@ import 'app_state.dart';
 final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((ref) {
   final client = ApiClient();
   // 액세스 토큰이 만료되면 창 없이 다시 받고, 안 되면 로그아웃 상태로 돌립니다.
-  client.onUnauthorized = () async {
-    final ok = await ref.read(authServiceProvider).refresh();
-    if (!ok) ref.read(sessionProvider.notifier).expired();
-    return ok;
+  client.onUnauthorized = () => ref.read(authServiceProvider).refresh();
+  // 새로 받지 못하면 저장된 낡은 토큰을 지우고 로그아웃 상태로 돌립니다.
+  client.onSessionExpired = () {
+    ref.read(tokenStoreProvider).clear();
+    ref.read(sessionProvider.notifier).expired();
   };
   return client;
 });
@@ -24,10 +25,8 @@ final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((ref) {
 final tokenStoreProvider = Provider<TokenStore>((ref) => const TokenStore());
 
 final Provider<AuthService> authServiceProvider = Provider<AuthService>(
-  (ref) => AuthService(
-    ref.watch(apiClientProvider),
-    ref.watch(tokenStoreProvider),
-  ),
+  (ref) =>
+      AuthService(ref.watch(apiClientProvider), ref.watch(tokenStoreProvider)),
 );
 
 final cardApiProvider = Provider<CardApi>(
