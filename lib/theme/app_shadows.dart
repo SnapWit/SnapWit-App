@@ -8,6 +8,12 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x1212343B), offset: Offset(0, 4), blurRadius: 14),
   ];
 
+  /// 칸을 이어 붙인 목록(내 관심 분야): 아래 그림자가 조금 더 진합니다.
+  static const tileList = [
+    BoxShadow(color: Color(0x1412343B), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 4), blurRadius: 14),
+  ];
+
   /// 칩, 알약 버튼, 검색창
   static const chip = [
     BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 1), blurRadius: 3),

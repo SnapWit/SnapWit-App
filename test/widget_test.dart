@@ -340,7 +340,9 @@ void main() {
     router.push(Routes.card('card-1'));
     await tester.pumpAndSettle();
     expect(find.text('그림 https://example.test/1.jpg'), findsOneWidget);
-    expect(find.text('사진: 홍길동 · CC BY 4.0'), findsOneWidget);
+    // 사진 출처는 맨 아래 목록에 작가와 라이선스로 나뉘어 있습니다.
+    await tester.scrollUntilVisible(find.text('사진: 홍길동'), 300);
+    expect(find.text('CC BY 4.0'), findsOneWidget);
 
     router.pushReplacement(Routes.card('card-2'));
     await tester.pumpAndSettle();
@@ -404,7 +406,7 @@ void main() {
     expect(find.text('없는 그림'), findsNothing);
     expect(find.text('사진: 김작가 · CC0'), findsWidgets);
     await tester.scrollUntilVisible(find.text('사진 출처 2'), 300);
-    expect(find.text('사진: 홍길동 · CC BY 4.0'), findsWidgets);
+    expect(find.text('사진: 홍길동'), findsWidgets);
   });
 
   testWidgets('깨진 본문 그림은 빈 그림이 되고 한 번만 신고한다', (tester) async {

@@ -61,71 +61,98 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         actions: [MoreMenu(actions: shareAndReport(context, card))],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+        padding: EdgeInsets.zero,
         children: [
-          Text(
-            card.categoryLine,
-            style: ts(11, weight: FontWeight.w700, color: AppColors.mintDark),
-          ),
-          if (card.tags.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              card.tags.map((t) => '#$t').join(' '),
-              style: ts(11, color: AppColors.secondary),
+          // 대표 그림은 화면 폭 가득(390×219), 없으면 빈 그림.
+          AspectRatio(
+            aspectRatio: 390 / 219,
+            child: CardImage(
+              card,
+              aspectRatio: 390 / 219,
+              borderRadius: BorderRadius.zero,
             ),
-          ],
-          const SizedBox(height: 6),
-          Text(
-            keepAll(card.title),
-            style: ts(25, weight: FontWeight.w800, height: 1.3, spacing: -0.5),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Stat.views(card.views),
-              const SizedBox(width: 7),
-              Stat.likes(card.likes),
-            ],
-          ),
-          const SizedBox(height: 12),
-          CardImage(card),
-          if (card.imageUrl != null && card.imageCredit != null)
-            CardImageCredit(card.imageCredit!),
-          const SizedBox(height: 12),
-          SummaryBlock(card.summary),
-          const SizedBox(height: 14),
-          const SectionHeader('본문'),
-          MarkdownBody(card.bodyText, cardId: card.id, images: card.images),
-          const SizedBox(height: 4),
-          const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 56),
-          const SizedBox(height: 22),
-          // 목록에서 받은 카드에는 출처가 없어, 상세가 오기 전에는 개수를 세지 않습니다.
-          Text(
-            detail.hasValue ? '참고한 출처 ${card.sources.length}' : '참고한 출처',
-            style: ts(15, weight: FontWeight.w700),
-          ),
-          const SizedBox(height: 6),
-          if (!detail.hasValue)
-            detail.hasError
-                ? LoadFailed(
-                    onRetry: () =>
-                        ref.invalidate(cardDetailProvider(widget.cardId)),
-                  )
-                : const Loading(),
-          for (final s in card.sources) _SourceRow(s),
-          if (card.photoCredits.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Text(
-              '사진 출처 ${card.photoCredits.length}',
-              style: ts(15, weight: FontWeight.w700),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  card.categoryLine,
+                  style: ts(
+                    11,
+                    weight: FontWeight.w700,
+                    color: AppColors.mintDark,
+                  ),
+                ),
+                if (card.tags.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    card.tags.map((t) => '#$t').join(' '),
+                    style: ts(11, color: AppColors.secondary),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Text(
+                  keepAll(card.title),
+                  style: ts(
+                    25,
+                    weight: FontWeight.w800,
+                    height: 1.3,
+                    spacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Stat.views(card.views),
+                    const SizedBox(width: 7),
+                    Stat.likes(card.likes),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SummaryBlock(card.summary),
+                const SizedBox(height: 12),
+                MarkdownBody(
+                  card.bodyText,
+                  cardId: card.id,
+                  images: card.images,
+                ),
+                const SizedBox(height: 4),
+                const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 56),
+                const SizedBox(height: 22),
+                // 목록에서 받은 카드에는 출처가 없어, 상세가 오기 전에는 개수를 세지 않습니다.
+                Text(
+                  detail.hasValue ? '참고한 출처 ${card.sources.length}' : '참고한 출처',
+                  style: ts(15, weight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                if (!detail.hasValue)
+                  detail.hasError
+                      ? LoadFailed(
+                          onRetry: () =>
+                              ref.invalidate(cardDetailProvider(widget.cardId)),
+                        )
+                      : const Loading(),
+                for (final s in card.sources) _SourceRow(s),
+                if (card.photoCredits.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    '사진 출처 ${card.photoCredits.length}',
+                    style: ts(15, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  for (final c in card.photoCredits) _PhotoRow(c),
+                ],
+                const SizedBox(height: 10),
+                Text(
+                  card.photoCredits.isEmpty
+                      ? '이 글은 위 출처를 바탕으로 AI가 정리했어요. 오류가 있으면 신고해 주세요.'
+                      : '이 글은 위 출처를 바탕으로 AI가 정리했어요. 오류가 있으면 신고해 주세요. 사진은 각 저작자의 라이선스를 따라요.',
+                  style: ts(11.5, color: AppColors.secondary, height: 1.6),
+                ),
+              ],
             ),
-            const SizedBox(height: 2),
-            for (final c in card.photoCredits) CardImageCredit(c),
-          ],
-          const SizedBox(height: 10),
-          Text(
-            '이 글은 위 출처를 바탕으로 AI가 정리했어요. 오류가 있으면 신고해 주세요.',
-            style: ts(11.5, color: AppColors.secondary, height: 1.6),
           ),
         ],
       ),
@@ -164,6 +191,74 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               icon: AppIcons.share,
               onTap: () => shareCard(card),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "사진 출처" 한 줄: 작은 사진 자리, 작가, 라이선스.
+class _PhotoRow extends StatelessWidget {
+  const _PhotoRow(this.credit);
+
+  final ImageCredit credit;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = Uri.tryParse(credit.sourceUrl ?? '');
+    final web =
+        link != null && (link.isScheme('https') || link.isScheme('http'));
+    TextStyle linkStyle(double size, FontWeight weight) => ts(
+      size,
+      weight: weight,
+      color: AppColors.mintDark,
+      decoration: web ? TextDecoration.underline : null,
+    );
+    return InkWell(
+      onTap: web ? () => openLink(context, link) : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFDCEFF1), Color(0xFFBBDDE3)],
+                ),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    credit.author == null ? '사진 원본' : '사진: ${credit.author}',
+                    style: linkStyle(13, FontWeight.w700),
+                  ),
+                  if (credit.license != null)
+                    Text(
+                      credit.license!,
+                      style: ts(11, color: AppColors.secondary),
+                    ),
+                ],
+              ),
+            ),
+            if (web)
+              const AppIcon(
+                AppIcons.right,
+                size: 16,
+                color: AppColors.disabled,
+              ),
           ],
         ),
       ),

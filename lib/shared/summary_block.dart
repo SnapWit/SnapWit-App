@@ -31,7 +31,7 @@ class SummaryBlock extends StatelessWidget {
         children: [
           Text(
             '3줄 요약',
-            style: ts(11, weight: FontWeight.w800, color: AppColors.mint),
+            style: ts(11, weight: FontWeight.w800, color: AppColors.mintDark),
           ),
           for (final (i, line) in lines.indexed)
             Padding(
@@ -51,7 +51,7 @@ class SummaryBlock extends StatelessWidget {
                     child: Text(
                       '${i + 1}',
                       style: ts(
-                        compact ? 10 : 11,
+                        10.5,
                         weight: FontWeight.w800,
                         color: Colors.white,
                         height: 1,
