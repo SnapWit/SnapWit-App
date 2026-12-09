@@ -440,6 +440,27 @@ void main() {
     expect(find.text('참고한 출처 2 · 사진 2'), findsOneWidget);
   });
 
+  testWidgets('3줄 요약에는 번호 배지 1, 2, 3이 붙는다', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(routerProvider).push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('3줄 요약'), findsOneWidget);
+    for (final n in [1, 2, 3]) {
+      expect(find.byKey(ValueKey('summary-badge-$n')), findsOneWidget);
+    }
+    expect(find.text('첫째 줄 1'), findsOneWidget);
+  });
+
+  for (final size in const [Size(390, 844), Size(360, 640)]) {
+    testWidgets('숏츠 요약 상자는 넘치지 않는다 $size', (tester) async {
+      await pumpApp(tester, size: size);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('summary-badge-3')), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('깨진 그림도 앱은 멀쩡하다', (tester) async {
     final container = await pumpApp(tester, brokenImages: true);
     container.read(routerProvider).push(Routes.card('card-1'));

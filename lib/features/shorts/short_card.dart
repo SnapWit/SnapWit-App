@@ -69,13 +69,7 @@ class ShortCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    SummaryBlock(
-                      card.summary,
-                      size: 12,
-                      textColor: const Color(0xFF4A5F65),
-                      labelSize: 9.5,
-                      padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
-                    ),
+                    SummaryBlock(card.summary, compact: true),
                     const SizedBox(height: 14),
                     MarkdownBody(card.shortBodyText, compact: true),
                     DashedBox(
