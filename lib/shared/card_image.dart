@@ -130,3 +130,37 @@ class CardImageCredit extends StatelessWidget {
     );
   }
 }
+
+/// 카드 뒤에 깔리는 사진: 오른쪽 150폭, 왼쪽으로 갈수록 흐려져 글을 밀지 않습니다.
+/// 사진이 없으면 아무것도 깔지 않습니다.
+class CardPhotoBackdrop extends StatelessWidget {
+  const CardPhotoBackdrop({super.key, required this.card, required this.child});
+
+  final TriviaCard card;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (card.imageUrl == null) return child;
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: 150,
+          child: IgnorePointer(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                colors: [Color(0x00000000), Color(0x99000000)],
+              ).createShader(rect),
+              child: CardImage(card, borderRadius: BorderRadius.zero),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}

@@ -489,22 +489,19 @@ void main() {
     expect(find.textContaining(' · '), findsWidgets);
   });
 
-  testWidgets('본 정보 전체 목록 카드는 오른쪽에 72×72 사진 자리가 있다', (tester) async {
+  testWidgets('본 정보 전체 목록 카드는 사진을 오른쪽 150폭 배경으로 깔고 글을 밀지 않는다', (tester) async {
     final c = await pumpApp(tester);
     c.read(viewedProvider.notifier).record('card-1');
     c.read(routerProvider).push(Routes.viewed);
     await tester.pumpAndSettle();
-    final box = find.ancestor(
-      of: find.byType(CardImage),
-      matching: find.byType(SizedBox),
+    final back = find.byType(CardPhotoBackdrop);
+    expect(back, findsWidgets);
+    final img = find.descendant(
+      of: back.first,
+      matching: find.byType(CardImage),
     );
-    expect(
-      box.evaluate().any((e) {
-        final r = e.renderObject as RenderBox;
-        return r.size == const Size(72, 72);
-      }),
-      isTrue,
-    );
+    expect(tester.getSize(img.first).width, 150);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('깨진 그림도 앱은 멀쩡하다', (tester) async {

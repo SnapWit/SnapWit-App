@@ -77,64 +77,40 @@ class StackCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => openCard(context, card.id),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, covered ? 70 : 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Pill(card.category),
-                    const Spacer(),
-                    if (time != null)
-                      Text(time!, style: ts(10, color: AppColors.secondary)),
-                    const SizedBox(width: 2),
-                    MoreMenu(actions: actions, size: 18),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            keepAll(card.title),
-                            style: ts(
-                              16,
-                              weight: FontWeight.w800,
-                              height: 1.35,
-                              spacing: -0.16,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            keepAll(card.preview),
-                            style: ts(
-                              12,
-                              color: AppColors.bodyText,
-                              height: 1.55,
-                            ),
-                          ),
-                        ],
-                      ),
+          child: CardPhotoBackdrop(
+            card: card,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, covered ? 70 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Pill(card.category),
+                      const Spacer(),
+                      if (time != null)
+                        Text(time!, style: ts(10, color: AppColors.secondary)),
+                      const SizedBox(width: 2),
+                      MoreMenu(actions: actions, size: 18),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    keepAll(card.title),
+                    style: ts(
+                      16,
+                      weight: FontWeight.w800,
+                      height: 1.35,
+                      spacing: -0.16,
                     ),
-                    // 오른쪽 사진 72×72, 모서리 8, 글과 12 간격. 없으면 회색 칸과 아이콘.
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: CardImage(
-                        card,
-                        height: 72,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    keepAll(card.preview),
+                    style: ts(12, color: AppColors.bodyText, height: 1.55),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

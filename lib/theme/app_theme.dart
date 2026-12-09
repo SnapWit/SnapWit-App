@@ -116,11 +116,11 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xF012343B),
-        insetPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        ),
+        // 토스트: rgba(18,52,59,.92), 흰 글자 12, 알약 모양.
+        backgroundColor: const Color(0xEB12343B),
+        insetPadding: const EdgeInsets.fromLTRB(24, 0, 24, 72),
+        contentTextStyle: const TextStyle(fontSize: 12, color: Colors.white),
+        shape: const StadiumBorder(),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         isDense: true,
