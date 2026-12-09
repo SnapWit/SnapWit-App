@@ -92,7 +92,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           if (card.imageUrl != null && card.imageCredit != null)
             CardImageCredit(card.imageCredit!),
           const SizedBox(height: 12),
-          SummaryBlock(card.summary, size: 12),
+          SummaryBlock(card.summary),
           const SizedBox(height: 14),
           const SectionHeader('본문'),
           MarkdownBody(card.bodyText, cardId: card.id, images: card.images),
