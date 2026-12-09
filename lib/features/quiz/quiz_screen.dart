@@ -279,7 +279,7 @@ class _OxButton extends StatelessWidget {
           height: 140,
           color: background,
           borderColor: line,
-          shadow: AppShadows.chip,
+          shadow: AppShadows.choiceCard,
           onTap: answered ? null : () => onAnswer(value),
           child: Stack(
             children: [

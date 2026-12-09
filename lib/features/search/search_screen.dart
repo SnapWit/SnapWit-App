@@ -191,7 +191,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             for (final f in ['과학', '역사', '예술', '동물', '음식', '건축'])
               CardBox(
-                shadow: AppShadows.chip,
+                shadow: AppShadows.chipRaised,
+                borderColor: const Color(0xFFD4DEE0),
                 onTap: () => _search(f),
                 child: Center(child: Text(f, style: ts(12.5))),
               ),

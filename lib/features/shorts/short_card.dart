@@ -19,18 +19,18 @@ class ShortCard extends StatelessWidget {
     final keyword = card.keyword == null ? '' : ' · #${card.keyword}';
     return CardBox(
       radius: AppDimens.shortsCardRadius,
+      borderColor: const Color(0xFFCAD6D8),
+      shadow: AppShadows.shortCard,
+      padding: const EdgeInsets.all(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 그림이 있을 때만 카드 맨 위에 고정합니다(없으면 자리를 비우지 않음).
           if (card.imageUrl != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-              child: CardImage(
-                card,
-                height: 168,
-                borderRadius: BorderRadius.circular(10),
-              ),
+            CardImage(
+              card,
+              height: 168,
+              borderRadius: BorderRadius.circular(10),
             ),
           Expanded(
             child: ShaderMask(
@@ -44,7 +44,7 @@ class ShortCard extends StatelessWidget {
               child: SingleChildScrollView(
                 // 내용이 짧아도 당겨서 새로고침할 수 있게 합니다.
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+                padding: const EdgeInsets.fromLTRB(4, 14, 4, 30),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -56,23 +56,28 @@ class ShortCard extends StatelessWidget {
                         color: AppColors.mintDark,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Text(
                       keepAll(card.title),
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: ts(
-                        25,
+                        29,
                         weight: FontWeight.w800,
-                        height: 1.3,
-                        spacing: -0.5,
+                        height: 1.28,
+                        spacing: -0.58,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    SummaryBlock(card.summary),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
+                    SummaryBlock(
+                      card.summary,
+                      size: 12,
+                      textColor: const Color(0xFF4A5F65),
+                      labelSize: 9.5,
+                      padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
+                    ),
+                    const SizedBox(height: 14),
                     MarkdownBody(card.shortBodyText, compact: true),
-                    const SizedBox(height: 2),
                     DashedBox(
                       color: AppColors.dashed,
                       child: Padding(
@@ -86,7 +91,7 @@ class ShortCard extends StatelessWidget {
                               TextSpan(
                                 text: '포인트 ',
                                 style: ts(
-                                  11.5,
+                                  13,
                                   weight: FontWeight.w700,
                                   color: AppColors.mintDark,
                                 ),
@@ -94,7 +99,7 @@ class ShortCard extends StatelessWidget {
                               TextSpan(text: card.point),
                             ],
                           ),
-                          style: ts(11.5, height: 1.6),
+                          style: ts(13, height: 1.6),
                         ),
                       ),
                     ),
@@ -105,7 +110,7 @@ class ShortCard extends StatelessWidget {
           ),
           const Divider(),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.only(top: 8),
             child: Row(
               children: [
                 _SourcePill(card.sources, onSources),
@@ -114,7 +119,7 @@ class ShortCard extends StatelessWidget {
                   child: InkWell(
                     onTap: () => openCard(context, card.id),
                     child: SizedBox(
-                      height: 40,
+                      height: 30,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -154,7 +159,7 @@ class _SourcePill extends StatelessWidget {
   Widget build(BuildContext context) {
     return CardBox(
       radius: 999,
-      height: 34,
+      height: 30,
       shadow: AppShadows.chip,
       onTap: onTap,
       padding: const EdgeInsets.only(left: 6, right: 13),
