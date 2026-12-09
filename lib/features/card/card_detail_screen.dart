@@ -95,7 +95,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           SummaryBlock(card.summary, size: 12),
           const SizedBox(height: 14),
           const SectionHeader('본문'),
-          MarkdownBody(card.bodyText),
+          MarkdownBody(card.bodyText, cardId: card.id, images: card.images),
           const SizedBox(height: 4),
           const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 56),
           const SizedBox(height: 22),
@@ -113,6 +113,15 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   )
                 : const Loading(),
           for (final s in card.sources) _SourceRow(s),
+          if (card.photoCredits.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(
+              '사진 출처 ${card.photoCredits.length}',
+              style: ts(15, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            for (final c in card.photoCredits) CardImageCredit(c),
+          ],
           const SizedBox(height: 10),
           Text(
             '이 글은 위 출처를 바탕으로 AI가 정리했어요. 오류가 있으면 신고해 주세요.',

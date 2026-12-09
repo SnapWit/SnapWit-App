@@ -16,6 +16,22 @@ void main() {
     ]);
   });
 
+  test('본문 그림 줄은 번호와 설명으로 나뉘고 첫 문단 강조를 가리지 않는다', () {
+    final blocks = parseBody(
+      '[[img:1|표지]]\n\n첫 **문단**\n\n[[img:2]]\n\n[[img:x]]',
+    );
+    expect(blocks.map((b) => b.kind), [
+      BodyBlockKind.image,
+      BodyBlockKind.lead,
+      BodyBlockKind.image,
+      BodyBlockKind.paragraph,
+    ]);
+    expect(blocks[0].n, 1);
+    expect(blocks[0].text, '표지');
+    expect(blocks[2].n, 2);
+    expect(blocks[2].text, '');
+  });
+
   test('표시가 없는 글은 모두 보통 문단이다', () {
     expect(_parse('가\n\n나'), [
       (BodyBlockKind.paragraph, '가'),

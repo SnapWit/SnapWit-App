@@ -44,6 +44,31 @@ class ImageCredit {
   final String? sourceUrl;
 }
 
+/// 본문 사이에 들어가는 그림. 본문의 `[[img:n|설명]]` 줄이 [n]으로 가리킵니다.
+class BodyImage {
+  const BodyImage({required this.n, required this.url, this.credit});
+
+  final int n;
+  final String url;
+  final ImageCredit? credit;
+
+  static BodyImage? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final n = (json['n'] as num?)?.toInt();
+    final url = _text(json['url']);
+    if (n == null || url == null) return null;
+    return BodyImage(
+      n: n,
+      url: url,
+      credit: ImageCredit(
+        author: _text(json['author']),
+        license: _text(json['license']),
+        sourceUrl: _text(json['sourceUrl']),
+      ),
+    );
+  }
+}
+
 /// 빈 글자는 없는 것으로 봅니다.
 String? _text(Object? value) {
   final text = '${value ?? ''}'.trim();
@@ -66,6 +91,7 @@ class TriviaCard {
     this.tags = const [],
     this.imageUrl,
     this.imageCredit,
+    this.images = const [],
     this.rawBody,
     this.rawShortBody,
     this.keyword,
@@ -91,6 +117,15 @@ class TriviaCard {
   final String? imageUrl;
   final ImageCredit? imageCredit;
 
+  /// 본문 사이의 그림(상세 응답에만 있음).
+  final List<BodyImage> images;
+
+  /// 대표 그림과 본문 그림의 출처를 차례로 모읍니다.
+  List<ImageCredit> get photoCredits => [
+    if (imageUrl != null && imageCredit != null) imageCredit!,
+    for (final i in images) ?i.credit,
+  ];
+
   /// 서버가 보낸 마크다운 원문. 빈 줄까지 그대로입니다.
   final String? rawBody;
   final String? rawShortBody;
@@ -109,6 +144,7 @@ class TriviaCard {
     String? body,
     List<dynamic>? tags,
     List<dynamic>? sources,
+    List<dynamic>? images,
   }) {
     List<String> paragraphs(String? text) => [
       for (final p in (text ?? '').split('\n'))
@@ -144,6 +180,7 @@ class TriviaCard {
       newLabel: _newLabel(created),
       rawBody: body ?? json['shortBody'] as String?,
       rawShortBody: json['shortBody'] as String?,
+      images: [for (final i in images ?? const []) ?BodyImage.fromJson(i)],
       imageUrl: _text(json['imageUrl']),
       imageCredit: credit == null
           ? null
