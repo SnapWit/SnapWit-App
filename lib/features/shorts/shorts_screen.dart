@@ -30,7 +30,7 @@ List<int?> shortsSlides(int cardCount) {
   return slides;
 }
 
-/// 이미 5초를 기다린 광고 카드 번호. 다시 돌아와도 또 기다리지 않게 합니다.
+/// 이미 5초를 기다린 광고 카드 자리(slot) 번호. 다시 돌아와도 또 기다리지 않게 합니다.
 /// 피드를 새로 받으면 광고도 새로 시작합니다.
 final watchedAdsProvider = Provider<Set<int>>((ref) => <int>{});
 
@@ -44,14 +44,14 @@ class ShortsScreen extends ConsumerWidget {
       try {
         ref.read(watchedAdsProvider).clear();
         ref.invalidate(shortsFeedProvider);
-        await ref.read(shortsFeedProvider.future);
+        await ref.read(shortsDeckProvider.future);
       } catch (_) {
         // 실패하면 이전 화면이 그대로 남습니다.
       }
     }
 
     return ref
-        .watch(shortsFeedProvider)
+        .watch(shortsDeckProvider)
         .when(
           skipError: true,
           data: (cards) => cards.isEmpty
@@ -102,6 +102,7 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   /// 카드 양옆에 이웃 카드가 6px씩 보이도록, 페이지 폭을 (화면 − 18)로 잡습니다.
   /// 카드는 페이지 안쪽 3px 여백을 두어 화면 가장자리에서 12px 떨어집니다.
   late final _pages = PageController(
+    initialPage: _start,
     viewportFraction:
         (MediaQuery.sizeOf(context).width - 18) /
         MediaQuery.sizeOf(context).width,
@@ -110,7 +111,11 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   /// 값은 `widget.cards`의 번호이고, null은 광고 카드입니다.
   late final _slides = shortsSlides(widget.cards.length);
   late final _watchedAds = ref.read(watchedAdsProvider);
-  var _index = 0;
+
+  /// 처음에는 한가운데쯤에서 시작해, 앞으로도 뒤로도 끝없이 넘길 수 있습니다.
+  /// 화면 번호(page)를 자리(slot)로 바꾸는 것은 [_slotOf]입니다.
+  late final _start = _slides.length * 1000;
+  late var _page = _start;
   var _folded = false;
 
   var _countdown = 0;
@@ -119,7 +124,7 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _record(_index));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _record(_page));
   }
 
   @override
@@ -129,20 +134,24 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
     super.dispose();
   }
 
-  void _record(int index) {
-    final slot = _slides[index];
-    if (mounted && slot != null) {
-      final card = widget.cards[slot];
+  /// 화면 번호에 해당하는 [_slides]의 자리.
+  int _slotOf(int page) => page % _slides.length;
+
+  void _record(int page) {
+    final id = _slides[_slotOf(page)];
+    if (mounted && id != null) {
+      final card = widget.cards[id];
       ref.read(viewedProvider.notifier).record(card.id);
       ref.read(cardApiProvider).markViewed(card.id);
     }
   }
 
-  void _onPage(int index) {
+  void _onPage(int page) {
     _timer?.cancel();
-    final lockedAd = _slides[index] == null && !_watchedAds.contains(index);
+    final slot = _slotOf(page);
+    final lockedAd = _slides[slot] == null && !_watchedAds.contains(slot);
     setState(() {
-      _index = index;
+      _page = page;
       _countdown = lockedAd ? adSkipSeconds : 0;
     });
     if (lockedAd) {
@@ -150,16 +159,16 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
         setState(() => _countdown--);
         if (_countdown <= 0) {
           // 다 기다렸으면 넘기지 않고 지나가도 다시 기다리지 않습니다.
-          _watchedAds.add(index);
+          _watchedAds.add(slot);
           timer.cancel();
         }
       });
     }
-    _record(index);
+    _record(page);
   }
 
   void _skip() {
-    _watchedAds.add(_index);
+    _watchedAds.add(_slotOf(_page));
     _pages.nextPage(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOut,
@@ -168,7 +177,7 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
 
   @override
   Widget build(BuildContext context) {
-    final cardId = _slides[_index];
+    final cardId = _slides[_slotOf(_page)];
     return Scaffold(
       backgroundColor: AppColors.feedBackground,
       body: SafeArea(
@@ -204,19 +213,19 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
             physics: _countdown > 0
                 ? const NeverScrollableScrollPhysics()
                 : const PageScrollPhysics(),
-            itemCount: _slides.length,
+            // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
             onPageChanged: _onPage,
             itemBuilder: (context, i) {
-              final id = _slides[i];
+              final id = _slides[_slotOf(i)];
               return _PageFlip(
                 controller: _pages,
                 index: i,
-                fallback: _index,
+                fallback: _page,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
                   child: id == null
                       ? _AdCard(
-                          countdown: i == _index ? _countdown : 0,
+                          countdown: i == _page ? _countdown : 0,
                           onSkip: _skip,
                         )
                       : ShortCard(

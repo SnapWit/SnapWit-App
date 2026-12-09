@@ -1,6 +1,8 @@
 /// 서버 API와 화면 사이를 잇는 provider.
 library;
 
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/api/api_client.dart';
@@ -24,10 +26,8 @@ final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((ref) {
 final tokenStoreProvider = Provider<TokenStore>((ref) => const TokenStore());
 
 final Provider<AuthService> authServiceProvider = Provider<AuthService>(
-  (ref) => AuthService(
-    ref.watch(apiClientProvider),
-    ref.watch(tokenStoreProvider),
-  ),
+  (ref) =>
+      AuthService(ref.watch(apiClientProvider), ref.watch(tokenStoreProvider)),
 );
 
 final cardApiProvider = Provider<CardApi>(
@@ -53,6 +53,31 @@ final interestCategoryIdsProvider = FutureProvider<List<int>>((ref) async {
 final shortsFeedProvider = FutureProvider<List<TriviaCard>>(
   (ref) => ref.watch(cardApiProvider).feed(limit: 50),
 );
+
+/// 섞기에 쓰는 난수. 테스트에서는 씨앗을 준 [Random]으로 바꿉니다.
+final randomProvider = Provider<Random>((ref) => Random());
+
+/// 숏츠 탭에 들어올 때마다 1씩 올라가, 숏츠 순서를 다시 섞게 합니다.
+class ShortsShuffle extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void reshuffle() => state++;
+}
+
+final shortsShuffleProvider = NotifierProvider<ShortsShuffle, int>(
+  ShortsShuffle.new,
+);
+
+/// 화면에 보여 줄 숏츠 순서: 받아 온 카드를 섞은 것.
+/// 앱을 켤 때, 숏츠 탭에 다시 들어올 때, 당겨서 새로고침할 때 새로 섞이고
+/// 화면이 다시 그려지는 것만으로는 바뀌지 않습니다.
+/// TODO: 서버가 무작위 순서의 엔드포인트를 주면 클라이언트 섞기를 없앱니다.
+final shortsDeckProvider = FutureProvider<List<TriviaCard>>((ref) async {
+  final cards = await ref.watch(shortsFeedProvider.future);
+  ref.watch(shortsShuffleProvider);
+  return [...cards]..shuffle(ref.read(randomProvider));
+});
 
 /// 홈의 "새로 올라온".
 final newCardsProvider = FutureProvider<List<TriviaCard>>(

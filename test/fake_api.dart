@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
@@ -130,6 +131,16 @@ http.Client fakeHttp({
   return http.Response('', 204);
 });
 
+/// 섞어도 순서가 그대로인 난수(List.shuffle은 nextInt(i)가 i - 1이면 아무것도 안 바꿉니다).
+class KeepOrderRandom implements Random {
+  @override
+  int nextInt(int max) => max - 1;
+  @override
+  bool nextBool() => false;
+  @override
+  double nextDouble() => 0;
+}
+
 class FakeAuth implements AuthService {
   @override
   Future<bool> restore() async => false;
@@ -148,6 +159,7 @@ List<Override> apiOverrides({
   bool brokenImages = false,
   bool markdown = false,
   bool inlineImages = false,
+  Random? random,
 }) => [
   // 테스트는 그림을 내려받지 않습니다.
   cardImageBuilderProvider.overrideWithValue(
@@ -165,4 +177,5 @@ List<Override> apiOverrides({
     ),
   ),
   authServiceProvider.overrideWithValue(FakeAuth()),
+  randomProvider.overrideWithValue(random ?? KeepOrderRandom()),
 ];
