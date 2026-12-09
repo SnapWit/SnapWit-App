@@ -453,7 +453,7 @@ class _SolvedTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _ResultPill(entry.correct),
+          ResultPill(entry.correct),
           const SizedBox(height: 8),
           Text(
             entry.question.title,
@@ -473,8 +473,8 @@ class _SolvedTile extends StatelessWidget {
 }
 
 /// 푼 문제 카드 위의 맞음/틀림 알약(높이 22, 연한 초록 / 연한 빨강).
-class _ResultPill extends StatelessWidget {
-  const _ResultPill(this.correct);
+class ResultPill extends StatelessWidget {
+  const ResultPill(this.correct, {super.key});
 
   final bool correct;
 

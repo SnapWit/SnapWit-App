@@ -196,12 +196,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onAction: () => context.push(Routes.interests),
                       ),
                     ),
-                    Inset(
-                      child: _InterestList([
-                        for (final c in matched.take(4))
-                          dim(c, _InterestTile(c)),
-                      ]),
-                    ),
+                    // 화면 양끝까지 닿는 전폭 타일.
+                    _InterestList([
+                      for (final c in matched.take(4)) dim(c, _InterestTile(c)),
+                    ]),
                   ],
                 ),
               ),
@@ -512,11 +510,9 @@ class _InterestList extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(8),
         boxShadow: AppShadows.tileList,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+      child: ClipRect(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -541,7 +537,7 @@ class _InterestTile extends StatelessWidget {
     return InkWell(
       onTap: () => openCard(context, card.id),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
