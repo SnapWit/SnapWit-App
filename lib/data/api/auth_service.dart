@@ -24,14 +24,19 @@ class AuthService {
   /// 저장해 둔 토큰을 꺼내 클라이언트에 걸어 줍니다. 로그인돼 있으면 true.
   Future<bool> restore() async {
     final saved = await _store.read();
-    if (saved == null) return false;
-    if (!isExpiring(saved)) {
+    if (saved != null && !isExpiring(saved)) {
       _api.token = saved;
       return true;
     }
-    // 이미 만료됐거나 곧 만료되는 토큰은 보내지 않습니다. 먼저 조용히 다시 받아 봅니다.
+    // 만료됐거나 곧 만료되는 토큰은 보내지 않습니다. 리프레시 토큰으로 조용히 다시 받습니다.
     _api.token = null;
-    if (await refresh()) return true;
+    try {
+      if (await refresh()) return true;
+    } on ApiException {
+      // 연결이 안 될 때는 로그인을 풀지 않고, 첫 요청이 401을 받으면 다시 시도합니다.
+      _api.token = saved;
+      return saved != null;
+    }
     await _store.clear();
     return false;
   }
@@ -70,9 +75,15 @@ class AuthService {
       body: {'idToken': idToken},
       auth: false,
     ) as Map<String, dynamic>;
+    await _save(json);
+  }
+
+  Future<void> _save(Map<String, dynamic> json) async {
     final token = json['accessToken'] as String;
     _api.token = token;
     await _store.write(token);
+    final refresh = json['refreshToken'];
+    if (refresh is String) await _store.writeRefresh(refresh);
   }
 
   /// 로그인 창을 띄웁니다. 사용자가 닫으면 false, 실패하면 예외를 던집니다.
@@ -89,16 +100,21 @@ class AuthService {
     return true;
   }
 
-  /// 창 없이 토큰을 다시 받습니다. 액세스 토큰이 만료됐을 때 씁니다.
+  /// 저장해 둔 리프레시 토큰으로 새 액세스·리프레시 토큰을 받습니다.
+  /// 서버가 거절(만료·탈퇴)하면 false, 연결이 안 되면 [ApiException](status 0)을 던집니다.
   Future<bool> refresh() async {
+    final refreshToken = await _store.readRefresh();
+    if (refreshToken == null) return false;
     try {
-      await _init();
-      final account = await GoogleSignIn.instance
-          .attemptLightweightAuthentication();
-      if (account == null) return false;
-      await _exchange(account);
+      final json = await _api.post(
+        '/auth/refresh',
+        body: {'refreshToken': refreshToken},
+        auth: false,
+      ) as Map<String, dynamic>;
+      await _save(json);
       return true;
-    } catch (_) {
+    } on ApiException catch (e) {
+      if (e.isNetwork) rethrow;
       return false;
     }
   }

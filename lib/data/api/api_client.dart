@@ -51,6 +51,10 @@ class ApiClient {
   Future<bool> _refresh() => _refreshing ??= () async {
     try {
       return await (onUnauthorized?.call() ?? Future.value(false));
+    } on ApiException catch (e) {
+      // 연결 문제로 갱신을 못 했을 땐 로그인을 풀지 않고 이 요청만 실패시킵니다.
+      if (e.isNetwork) rethrow;
+      return false;
     } catch (_) {
       return false;
     } finally {
