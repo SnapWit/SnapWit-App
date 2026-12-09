@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'api_client.dart';
@@ -22,8 +24,40 @@ class AuthService {
   /// 저장해 둔 토큰을 꺼내 클라이언트에 걸어 줍니다. 로그인돼 있으면 true.
   Future<bool> restore() async {
     final saved = await _store.read();
-    _api.token = saved;
-    return saved != null;
+    if (saved == null) return false;
+    if (!isExpiring(saved)) {
+      _api.token = saved;
+      return true;
+    }
+    // 이미 만료됐거나 곧 만료되는 토큰은 보내지 않습니다. 먼저 조용히 다시 받아 봅니다.
+    _api.token = null;
+    if (await refresh()) return true;
+    await _store.clear();
+    return false;
+  }
+
+  /// JWT의 exp가 지났거나 [margin] 안으로 다가왔는지. 읽을 수 없으면 만료로 봅니다.
+  static bool isExpiring(
+    String jwt, {
+    Duration margin = const Duration(seconds: 60),
+    DateTime? now,
+  }) {
+    try {
+      final parts = jwt.split('.');
+      if (parts.length != 3) return true;
+      final payload = utf8.decode(
+        base64Url.decode(base64Url.normalize(parts[1])),
+      );
+      final exp = (jsonDecode(payload) as Map)['exp'];
+      if (exp is! num) return true;
+      final expiry = DateTime.fromMillisecondsSinceEpoch(
+        exp.toInt() * 1000,
+        isUtc: true,
+      );
+      return !expiry.isAfter((now ?? DateTime.now()).toUtc().add(margin));
+    } catch (_) {
+      return true;
+    }
   }
 
   Future<void> _exchange(GoogleSignInAccount account) async {
@@ -31,9 +65,11 @@ class AuthService {
     if (idToken == null) {
       throw const ApiException(0, 'Google 인증 정보를 받지 못했어요');
     }
-    final json =
-        await _api.post('/auth/google', body: {'idToken': idToken}, auth: false)
-            as Map<String, dynamic>;
+    final json = await _api.post(
+      '/auth/google',
+      body: {'idToken': idToken},
+      auth: false,
+    ) as Map<String, dynamic>;
     final token = json['accessToken'] as String;
     _api.token = token;
     await _store.write(token);

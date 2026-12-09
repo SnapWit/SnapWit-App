@@ -42,6 +42,22 @@ class ApiClient {
   /// 401을 받으면 토큰을 새로 받아 오는 일. 성공하면 true를 돌려주고 한 번만 다시 시도합니다.
   Future<bool> Function()? onUnauthorized;
 
+  /// 토큰을 새로 받지 못해 로그인이 풀렸을 때(저장된 토큰을 지우고 세션을 로그아웃으로).
+  void Function()? onSessionExpired;
+
+  /// 동시에 여러 요청이 401을 받아도 토큰 갱신은 한 번만 합니다.
+  Future<bool>? _refreshing;
+
+  Future<bool> _refresh() => _refreshing ??= () async {
+    try {
+      return await (onUnauthorized?.call() ?? Future.value(false));
+    } catch (_) {
+      return false;
+    } finally {
+      _refreshing = null;
+    }
+  }();
+
   Uri _uri(String path, Map<String, Object?>? query) {
     final params = <String, String>{};
     query?.forEach((key, value) {
@@ -102,12 +118,28 @@ class ApiClient {
     );
 
     if (response.statusCode == 401 && auth && bearer != null && retry) {
-      final refresh = onUnauthorized;
-      _log('$method $path 401, 토큰을 새로 받는 중');
-      if (refresh != null && await refresh()) {
-        _log('토큰 새로 받음, $method $path 다시 시도');
-        return send(method, path, query: query, body: body, retry: false);
+      if (token == bearer) {
+        _log('$method $path 401, 토큰을 새로 받는 중');
+        if (await _refresh()) {
+          _log('토큰 새로 받음, $method $path 다시 시도');
+          return send(method, path, query: query, body: body, retry: false);
+        }
+        // 새로 받지 못함: 낡은 토큰을 버리고 손님으로 돌아갑니다.
+        if (token == bearer) {
+          token = null;
+          _log('토큰 갱신 실패, 손님으로 전환');
+          onSessionExpired?.call();
+        }
       }
+      // 이미 다른 요청이 토큰을 바꿨거나 지웠으면 그 상태로 한 번만 다시 시도합니다.
+      return send(
+        method,
+        path,
+        query: query,
+        body: body,
+        auth: token != null,
+        retry: false,
+      );
     }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.bodyBytes.isEmpty) return null;
