@@ -75,9 +75,23 @@ class CardImage extends ConsumerWidget {
 
 /// 그림 아래의 "사진: 작가 · 라이선스". 원본 주소가 있으면 눌러서 엽니다.
 class CardImageCredit extends StatelessWidget {
-  const CardImageCredit(this.credit, {super.key});
+  const CardImageCredit(
+    this.credit, {
+    super.key,
+    this.padding = const EdgeInsets.symmetric(vertical: 4),
+    this.color = AppColors.mintDark,
+    this.camera = false,
+  });
 
   final ImageCredit credit;
+  final EdgeInsets padding;
+  final Color color;
+
+  /// 카메라 아이콘을 앞에 붙입니다(대표 사진 아래 줄).
+  final bool camera;
+
+  /// 대표 사진 아래 링크의 회색.
+  static const heroColor = Color(0xFF7A8C92);
 
   @override
   Widget build(BuildContext context) {
@@ -86,17 +100,31 @@ class CardImageCredit extends StatelessWidget {
     final web =
         link != null && (link.isScheme('https') || link.isScheme('http'));
     if (parts.isEmpty && !web) return const SizedBox.shrink();
+    final text = parts.isEmpty ? '사진 원본' : '사진: $parts';
     return InkWell(
       onTap: web ? () => openLink(context, link) : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text(
-          parts.isEmpty ? '사진 원본' : '사진: $parts',
-          style: ts(
-            10.5,
-            color: AppColors.secondary,
-            decoration: web ? TextDecoration.underline : null,
-          ),
+        padding: padding,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 대표 사진 아래는 회색(#7A8C92), 본문 사진 아래는 민트.
+            if (camera) ...[
+              AppIcon(AppIcons.camera, size: 12, color: color),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                web ? '$text ↗' : text,
+                style: ts(
+                  10.5,
+                  weight: FontWeight.w800,
+                  color: color,
+                  decoration: web ? TextDecoration.underline : null,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

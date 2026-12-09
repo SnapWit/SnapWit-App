@@ -279,7 +279,16 @@ class _OxButton extends StatelessWidget {
           height: 140,
           color: background,
           borderColor: line,
-          shadow: AppShadows.choiceCard,
+          // 그림자도 카드 색을 따라갑니다: O 민트, X 분홍, 정답 초록, 고른 오답 빨강.
+          shadow: AppShadows.choiceTinted(
+            isAnswer
+                ? const Color(0xFF1E9E5A)
+                : answered && mine == value
+                ? const Color(0xFFE5484D)
+                : value == 'O'
+                ? const Color(0xFF34C38F)
+                : const Color(0xFFF0506E),
+          ),
           onTap: answered ? null : () => onAnswer(value),
           child: Stack(
             children: [

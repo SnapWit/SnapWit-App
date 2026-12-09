@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/card_image.dart';
 import '../../shared/widgets.dart';
 
 const _overlap = 56.0;
@@ -92,19 +93,46 @@ class StackCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  keepAll(card.title),
-                  style: ts(
-                    16,
-                    weight: FontWeight.w800,
-                    height: 1.35,
-                    spacing: -0.16,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  keepAll(card.preview),
-                  style: ts(12, color: AppColors.bodyText, height: 1.55),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            keepAll(card.title),
+                            style: ts(
+                              16,
+                              weight: FontWeight.w800,
+                              height: 1.35,
+                              spacing: -0.16,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            keepAll(card.preview),
+                            style: ts(
+                              12,
+                              color: AppColors.bodyText,
+                              height: 1.55,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // 오른쪽 사진 72×72, 모서리 8, 글과 12 간격. 없으면 회색 칸과 아이콘.
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: CardImage(
+                        card,
+                        height: 72,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

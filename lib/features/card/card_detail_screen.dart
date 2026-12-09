@@ -72,6 +72,16 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               borderRadius: BorderRadius.zero,
             ),
           ),
+          if (card.imageUrl != null && card.imageCredit != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: CardImageCredit(
+                card.imageCredit!,
+                padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+                color: CardImageCredit.heroColor,
+                camera: true,
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
             child: Column(
@@ -142,7 +152,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                     style: ts(15, weight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
-                  for (final c in card.photoCredits) _PhotoRow(c),
+                  if (card.imageUrl != null && card.imageCredit != null)
+                    _PhotoRow(card.imageCredit!, '대표 사진'),
+                  for (final i in card.images)
+                    if (i.credit != null) _PhotoRow(i.credit!, '본문 사진'),
                 ],
                 const SizedBox(height: 10),
                 Text(
@@ -200,9 +213,12 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
 
 /// "사진 출처" 한 줄: 작은 사진 자리, 작가, 라이선스.
 class _PhotoRow extends StatelessWidget {
-  const _PhotoRow(this.credit);
+  const _PhotoRow(this.credit, this.label);
 
   final ImageCredit credit;
+
+  /// "대표 사진" 또는 "본문 사진".
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -241,9 +257,25 @@ class _PhotoRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    credit.author == null ? '사진 원본' : '사진: ${credit.author}',
-                    style: linkStyle(13, FontWeight.w700),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          credit.author == null
+                              ? '사진 원본'
+                              : '사진: ${credit.author}',
+                          style: linkStyle(13, FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Pill(
+                        label,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
+                      ),
+                    ],
                   ),
                   if (credit.license != null)
                     Text(

@@ -325,25 +325,68 @@ class _SolvedTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = entry.correct ? AppColors.correct : AppColors.wrong;
+    final cardId = entry.question.cardId;
+    final category = cardId == null ? '퀴즈' : cardById(cardId).category;
     return CardBox(
-      width: 120,
-      constraints: const BoxConstraints(minHeight: 76),
+      width: 148,
+      radius: 14,
+      constraints: const BoxConstraints(minHeight: 112),
       onTap: () => context.push(Routes.solved),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: color, width: 4)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(entry.question.title, style: ts(11.5, height: 1.45)),
-            const SizedBox(height: 6),
-            ResultMark(entry.correct),
-          ],
-        ),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _ResultPill(entry.correct),
+          const SizedBox(height: 8),
+          Text(
+            entry.question.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: ts(13, weight: FontWeight.w700, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$category · ${dayLabel(entry.at)}',
+            style: ts(10.5, color: AppColors.secondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 푼 문제 카드 위의 맞음/틀림 알약(높이 22, 연한 초록 / 연한 빨강).
+class _ResultPill extends StatelessWidget {
+  const _ResultPill(this.correct);
+
+  final bool correct;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = correct ? AppColors.correct : AppColors.wrong;
+    return Container(
+      height: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: correct
+            ? AppColors.correctBackground
+            : AppColors.wrongBackground,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIcon(
+            correct ? AppIcons.check : AppIcons.x,
+            size: 12,
+            color: color,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            correct ? '맞음' : '틀림',
+            style: ts(10.5, weight: FontWeight.w700, color: color),
+          ),
+        ],
       ),
     );
   }

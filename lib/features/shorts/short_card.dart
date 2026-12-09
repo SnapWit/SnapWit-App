@@ -26,12 +26,23 @@ class ShortCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 그림이 있을 때만 카드 맨 위에 고정합니다(없으면 자리를 비우지 않음).
-          if (card.imageUrl != null)
+          if (card.imageUrl != null) ...[
             CardImage(
               card,
               height: 168,
               borderRadius: BorderRadius.circular(10),
             ),
+            if (card.imageCredit != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: CardImageCredit(
+                  card.imageCredit!,
+                  padding: const EdgeInsets.fromLTRB(2, 6, 2, 0),
+                  color: CardImageCredit.heroColor,
+                  camera: true,
+                ),
+              ),
+          ],
           Expanded(
             child: ShaderMask(
               blendMode: BlendMode.dstIn,

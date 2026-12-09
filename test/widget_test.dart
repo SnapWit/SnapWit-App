@@ -7,8 +7,8 @@ import 'package:snapwit/data/models.dart';
 import 'package:snapwit/data/sample_data.dart';
 import 'package:snapwit/features/shorts/shorts_screen.dart';
 import 'package:snapwit/shared/card_image.dart';
-import 'package:snapwit/shared/format.dart';
 import 'package:snapwit/shared/markdown_body.dart';
+import 'package:snapwit/shared/widgets.dart';
 import 'package:snapwit/state/app_state.dart';
 
 import 'fake_api.dart';
@@ -392,7 +392,7 @@ void main() {
     await tester.tap(find.text('출처').hitTestable().first);
     await tester.pumpAndSettle();
     expect(find.text('참고한 출처 2 · 사진 1'), findsOneWidget);
-    expect(find.text('사진: 홍길동 · CC BY 4.0'), findsOneWidget);
+    expect(find.text('사진: 홍길동 · CC BY 4.0 ↗'), findsWidgets);
   });
 
   testWidgets('본문 그림은 설명과 출처와 함께 나오고, 목록에 없는 번호는 건너뛴다', (tester) async {
@@ -442,14 +442,12 @@ void main() {
     expect(find.text('참고한 출처 2 · 사진 2'), findsOneWidget);
   });
 
-  testWidgets('3줄 요약에는 번호 배지 1, 2, 3이 붙는다', (tester) async {
+  testWidgets('3줄 요약은 번호 없이 알약 라벨과 세 줄을 보여 준다', (tester) async {
     final container = await pumpApp(tester);
     container.read(routerProvider).push(Routes.card('card-1'));
     await tester.pumpAndSettle();
     expect(find.text('3줄 요약'), findsOneWidget);
-    for (final n in [1, 2, 3]) {
-      expect(find.byKey(ValueKey('summary-badge-$n')), findsOneWidget);
-    }
+    expect(find.byKey(const ValueKey('summary-badge-1')), findsNothing);
     expect(find.text('첫째 줄 1'), findsOneWidget);
   });
 
@@ -458,10 +456,56 @@ void main() {
       await pumpApp(tester, size: size);
       await tester.tap(tab('숏츠'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('summary-badge-3')), findsWidgets);
+      expect(find.text('3줄 요약'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('상세는 대표 그림 바로 아래에 사진 출처 링크 한 줄과 대표/본문 사진 줄이 있다', (tester) async {
+    final c = await pumpApp(tester, inlineImages: true);
+    c.read(routerProvider).push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    final top = find.text('사진: 홍길동 · CC BY 4.0 ↗');
+    expect(top, findsOneWidget);
+    // 그림이 위에 있고 링크 줄이 그 바로 아래에 있습니다.
+    final photo = find.text('그림 https://example.test/1.jpg');
+    expect(
+      tester.getTopLeft(top).dy,
+      greaterThan(tester.getBottomLeft(photo).dy - 220),
+    );
+    await tester.scrollUntilVisible(find.text('대표 사진'), 300);
+    expect(find.text('본문 사진'), findsOneWidget);
+  });
+
+  testWidgets('푼 문제 카드는 148 폭에 맞음/틀림 알약과 분야·날짜가 있다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('기록'));
+    await tester.pumpAndSettle();
+    final tile = find
+        .ancestor(of: find.text('맞음').first, matching: find.byType(CardBox))
+        .first;
+    expect(tester.getSize(tile).width, 148);
+    expect(tester.getSize(tile).height, greaterThanOrEqualTo(112));
+    expect(find.textContaining(' · '), findsWidgets);
+  });
+
+  testWidgets('본 정보 전체 목록 카드는 오른쪽에 72×72 사진 자리가 있다', (tester) async {
+    final c = await pumpApp(tester);
+    c.read(viewedProvider.notifier).record('card-1');
+    c.read(routerProvider).push(Routes.viewed);
+    await tester.pumpAndSettle();
+    final box = find.ancestor(
+      of: find.byType(CardImage),
+      matching: find.byType(SizedBox),
+    );
+    expect(
+      box.evaluate().any((e) {
+        final r = e.renderObject as RenderBox;
+        return r.size == const Size(72, 72);
+      }),
+      isTrue,
+    );
+  });
 
   testWidgets('깨진 그림도 앱은 멀쩡하다', (tester) async {
     final container = await pumpApp(tester, brokenImages: true);
