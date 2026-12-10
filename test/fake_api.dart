@@ -128,6 +128,13 @@ http.Client fakeHttp({
     // trending, top-liked, search, related
     return json(empty ? <Object>[] : fakeCards);
   }
+  if (request.method == 'POST' && path == '/auth/refresh') {
+    return json({
+      'accessToken': 'fake-access',
+      'refreshToken': 'fake-refresh',
+      'tokenType': 'Bearer',
+    });
+  }
   return http.Response('', 204);
 });
 
