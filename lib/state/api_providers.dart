@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/api/api_client.dart';
 import '../data/api/auth_service.dart';
 import '../data/api/card_api.dart';
+import '../data/api/me_api.dart';
 import '../data/api/token_store.dart';
 import '../data/models.dart';
 import 'app_state.dart';
@@ -33,6 +34,10 @@ final Provider<AuthService> authServiceProvider = Provider<AuthService>(
 
 final cardApiProvider = Provider<CardApi>(
   (ref) => CardApi(ref.watch(apiClientProvider)),
+);
+
+final meApiProvider = Provider<MeApi>(
+  (ref) => MeApi(ref.watch(apiClientProvider)),
 );
 
 final categoriesProvider = FutureProvider<List<ApiCategory>>(

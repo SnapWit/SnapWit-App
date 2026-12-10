@@ -31,15 +31,25 @@ class _InquiryScreenState extends ConsumerState<InquiryScreen> {
     super.dispose();
   }
 
-  void _send() {
+  Future<void> _send() async {
     final email = _email.text.trim();
     if (email.isNotEmpty && !RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)) {
       showToast(context, '이메일 주소를 확인해 주세요');
       return;
     }
-    ref
+    final error = await ref
         .read(inquiriesProvider.notifier)
-        .send(_kinds[_kind], _text.text.trim(), cardId: widget.cardId);
+        .send(
+          _kinds[_kind],
+          _text.text.trim(),
+          cardId: widget.cardId,
+          email: email,
+        );
+    if (!mounted) return;
+    if (error != null) {
+      showToast(context, error);
+      return;
+    }
     showToast(context, '문의를 보냈어요');
     context.pop();
   }

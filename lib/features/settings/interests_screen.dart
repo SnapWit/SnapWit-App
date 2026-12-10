@@ -153,9 +153,14 @@ class _InterestsScreenState extends ConsumerState<InterestsScreen> {
       bottomNavigationBar: BottomBar(
         child: AppButton(
           '적용 (${_picked.length})',
-          onPressed: () {
-            ref.read(interestsProvider.notifier).apply(_picked);
-            context.pop();
+          onPressed: () async {
+            final router = GoRouter.of(context);
+            final ok = await ref
+                .read(interestsProvider.notifier)
+                .apply(_picked);
+            if (!context.mounted) return;
+            if (!ok) showToast(context, '서버에 저장하지 못했어요');
+            router.pop();
           },
         ),
       ),

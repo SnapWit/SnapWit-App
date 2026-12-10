@@ -163,20 +163,23 @@ class _SolvedDetail extends StatelessWidget {
                     color: entry.correct ? AppColors.correct : AppColors.wrong,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Box(
-                    '정답',
-                    q.answer,
-                    background: AppColors.correctBackground,
-                    color: AppColors.correct,
+                if (q.answer.isNotEmpty) const SizedBox(width: 8),
+                if (q.answer.isNotEmpty)
+                  Expanded(
+                    child: _Box(
+                      '정답',
+                      q.answer,
+                      background: AppColors.correctBackground,
+                      color: AppColors.correct,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          _Box('해설', q.explanation),
+          if (q.explanation.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _Box('해설', q.explanation),
+          ],
           Row(
             children: [
               if (q.cardId != null)

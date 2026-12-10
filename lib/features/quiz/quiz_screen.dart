@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/load_failed.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
 import 'quiz_result.dart';
@@ -28,10 +29,20 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     super.dispose();
   }
 
-  void _answer(String value) {
-    if (_explaining || value.trim().isEmpty) return;
+  /// 서버가 채점하는 동안 같은 답을 두 번 보내지 않습니다.
+  var _sending = false;
+
+  Future<void> _answer(String value) async {
+    if (_explaining || _sending || value.trim().isEmpty) return;
     FocusScope.of(context).unfocus();
-    ref.read(quizProvider.notifier).answer(value.trim());
+    _sending = true;
+    final error = await ref.read(quizProvider.notifier).answer(value.trim());
+    _sending = false;
+    if (!mounted) return;
+    if (error != null) {
+      showToast(context, error);
+      return;
+    }
     setState(() => _explaining = true);
   }
 
@@ -43,6 +54,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final quiz = ref.watch(quizProvider);
+    if (quiz.loading) {
+      return const Scaffold(body: Loading());
+    }
+    if (quiz.failed) {
+      return Scaffold(
+        body: LoadFailed(onRetry: () => ref.read(quizProvider.notifier).load()),
+      );
+    }
     final showResult = quiz.finished && !_explaining;
     final index = _explaining
         ? quiz.answers.length - 1

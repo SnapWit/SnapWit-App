@@ -232,10 +232,13 @@ class CardGroup {
 }
 
 class ViewedEntry {
-  const ViewedEntry(this.cardId, this.at);
+  const ViewedEntry(this.cardId, this.at, {this.serverId});
 
   final String cardId;
   final DateTime at;
+
+  /// 서버 기록의 id. 이 기기에서만 본 것이면 null입니다.
+  final String? serverId;
 }
 
 class Question {
@@ -246,7 +249,11 @@ class Question {
     required this.explanation,
     this.cardId,
     this.isOx = true,
+    this.id,
   });
+
+  /// 서버 문제의 id. 이 기기의 연습 문제이면 null입니다.
+  final String? id;
 
   /// 기록 목록과 복습에서 쓰는 짧은 제목.
   final String title;
@@ -258,7 +265,18 @@ class Question {
   final String? cardId;
   final bool isOx;
 
-  String get answer => answers.first;
+  String get answer => answers.isEmpty ? '' : answers.first;
+
+  /// 서버가 채점해 정답과 해설을 알려 준 뒤의 문제.
+  Question graded(String correctAnswer, String? explanation) => Question(
+    id: id,
+    title: title,
+    text: text,
+    answers: [correctAnswer],
+    explanation: explanation ?? '',
+    cardId: cardId,
+    isOx: isOx,
+  );
 
   /// 띄어쓰기와 대소문자는 무시합니다.
   bool accepts(String input) {
@@ -268,14 +286,27 @@ class Question {
 }
 
 class SolvedEntry {
-  const SolvedEntry(this.id, this.question, this.myAnswer, this.at);
+  const SolvedEntry(
+    this.id,
+    this.question,
+    this.myAnswer,
+    this.at, {
+    this.serverId,
+    this.verdict,
+  });
 
   final int id;
   final Question question;
   final String myAnswer;
   final DateTime at;
 
-  bool get correct => question.accepts(myAnswer);
+  /// 서버 기록의 id. 이 기기에서만 푼 것이면 null입니다.
+  final String? serverId;
+
+  /// 서버가 채점한 결과. 없으면 이 기기에서 채점합니다.
+  final bool? verdict;
+
+  bool get correct => verdict ?? question.accepts(myAnswer);
 }
 
 class SourceSite {
