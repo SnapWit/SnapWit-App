@@ -20,7 +20,6 @@ class ApiConfig {
   /// 공개되는 OAuth 클라이언트 ID라서 비밀값이 아닙니다.
   static const googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue:
-        '877739927283-mfom16ahrji7p7srl5kes4aricnsse2n.apps.googleusercontent.com',
+    defaultValue: '877739927283-mfom16ahrji7p7srl5kes4aricnsse2n.apps.googleusercontent.com',
   );
 }

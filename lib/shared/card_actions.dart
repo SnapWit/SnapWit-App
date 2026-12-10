@@ -28,7 +28,11 @@ Future<void> toggleLike(
   }
 }
 
-Future<void> bookmark(BuildContext context, WidgetRef ref, String cardId) async {
+Future<void> bookmark(
+  BuildContext context,
+  WidgetRef ref,
+  String cardId,
+) async {
   if (!await requireLogin(context, ref) || !context.mounted) return;
   await groupPickerSheet(context, cardId);
 }
