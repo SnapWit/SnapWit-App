@@ -98,6 +98,11 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 2), blurRadius: 8),
   ];
 
+  /// 하단 탭: 위로 퍼지는 그림자(0 -2 8, 12%).
+  static const tabBar = [
+    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, -2), blurRadius: 8),
+  ];
+
   /// 높이 3: 옵션 메뉴, 바텀시트
   static const overlay = [
     BoxShadow(color: Color(0x3812343B), offset: Offset(0, 8), blurRadius: 24),

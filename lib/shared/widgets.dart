@@ -217,17 +217,23 @@ class SectionHeader extends StatelessWidget {
 
 /// 가로로 넘기는 줄. 화면 폭 전체를 쓰고 양 끝에 14를 비웁니다.
 class HorizontalStrip extends StatelessWidget {
-  const HorizontalStrip({super.key, required this.children, this.physics});
+  const HorizontalStrip({
+    super.key,
+    required this.children,
+    this.physics,
+    this.padding = const EdgeInsets.fromLTRB(14, 2, 14, 8),
+  });
 
   final List<Widget> children;
   final ScrollPhysics? physics;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       physics: physics,
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+      padding: padding,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,

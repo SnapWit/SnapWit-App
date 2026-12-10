@@ -54,7 +54,7 @@ class AppShell extends ConsumerWidget {
         decoration: const BoxDecoration(
           color: AppColors.card,
           border: Border(top: BorderSide(color: AppColors.barLine)),
-          boxShadow: AppShadows.bar,
+          boxShadow: AppShadows.tabBar,
         ),
         // 위 테두리 1px + 버튼 55 = 총 높이 56.
         child: NavigationBar(

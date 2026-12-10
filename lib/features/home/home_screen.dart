@@ -112,6 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     HorizontalStrip(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 2),
                       children: [
                         for (final c in hot.take(8)) dim(c, _WideCard(c)),
                       ],
@@ -135,7 +136,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ),
                             ],
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.symmetric(vertical: 2),
                               child: Row(
                                 children: [
                                   Text(
@@ -154,7 +155,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     _RankPager(
                       // 기간을 바꾸면 첫 페이지부터 다시 보여 줍니다.
                       key: ValueKey(_period),
@@ -173,6 +174,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     HorizontalStrip(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 2),
                       children: [
                         for (final c in fresh.take(8)) dim(c, _NewCard(c)),
                       ],
@@ -204,10 +206,12 @@ class _Streak extends StatelessWidget {
   Widget build(BuildContext context) {
     return CardBox(
       radius: 999,
+      height: 30,
       shadow: AppShadows.softChip,
-      padding: const EdgeInsets.fromLTRB(9, 5, 11, 5),
+      padding: const EdgeInsets.fromLTRB(9, 0, 11, 0),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const AppIcon(AppIcons.flameF, size: 16, color: AppColors.bookmark),
           const SizedBox(width: 4),
@@ -227,6 +231,7 @@ class _Recommended extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = (MediaQuery.sizeOf(context).width - 28) * 0.88;
     return HorizontalStrip(
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
       physics: _SnapPhysics(width + 10),
       children: [
         for (final c in cards)
@@ -346,14 +351,24 @@ class _WideCard extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           PosterPhoto(card, height: height),
-          // 아래로 갈수록 어두워져 흰 글씨가 읽힙니다.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x00000000), Color(0xCC081A1E)],
-                stops: [0.3, 1],
+          // 아래 150px만 어두워져 흰 글씨가 읽힙니다(캔버스 ::after).
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 150,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Color(0xE012343B),
+                    Color(0x8C12343B),
+                    Color(0x0012343B),
+                  ],
+                  stops: [0, 0.55, 1],
+                ),
               ),
             ),
           ),
@@ -371,7 +386,11 @@ class _WideCard extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const AppIcon(AppIcons.flameF, size: 12, color: flame),
+                  const AppIcon(
+                    AppIcons.flameF,
+                    size: 12,
+                    color: Color(0xFFFF7A3D),
+                  ),
                   const SizedBox(width: 3),
                   Text(
                     '오늘 ${compactCount(card.views)} 조회',
@@ -412,7 +431,7 @@ class _WideCard extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     AppIcon(
@@ -501,12 +520,11 @@ class _RankPagerState extends State<_RankPager> {
     final controller = _controller ??= PageController(
       viewportFraction: extent / screen,
     );
-    final height = _perPage * _RankCard.height + (_perPage - 1) * _gap;
+    final height = _perPage * _RankCard.height + (_perPage - 1) * _gap + 10;
     return Column(
       children: [
         SizedBox(
-          // 그림자가 잘리지 않게 위아래로 조금 더 줍니다.
-          height: height + 12,
+          height: height,
           child: PageView.builder(
             controller: controller,
             padEnds: false,
@@ -515,7 +533,7 @@ class _RankPagerState extends State<_RankPager> {
             itemBuilder: (context, p) {
               final slice = cards.skip(p * _perPage).take(_perPage).toList();
               return Padding(
-                padding: const EdgeInsets.fromLTRB(14, 2, 10, 10),
+                padding: const EdgeInsets.fromLTRB(14, 0, 10, 10),
                 child: Column(
                   children: [
                     for (final (i, c) in slice.indexed) ...[
@@ -531,7 +549,7 @@ class _RankPagerState extends State<_RankPager> {
             },
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -548,7 +566,6 @@ class _RankPagerState extends State<_RankPager> {
               ),
           ],
         ),
-        const SizedBox(height: 10),
       ],
     );
   }
@@ -570,85 +587,88 @@ class _RankCard extends StatelessWidget {
       radius: 14,
       shadow: AppShadows.cardStrong,
       onTap: () => openCard(context, card.id),
-      child: Row(
+      child: Stack(
         children: [
-          const SizedBox(width: 9),
-          SizedBox(
-            width: 26,
-            height: 32,
-            child: Center(
-              child: Text(
-                '$rank',
-                style: ts(
-                  22,
-                  weight: FontWeight.w900,
-                  color: rank == 1
-                      ? const Color(0xFFE8590C)
-                      : const Color(0xFF1B9B6C),
-                ),
-              ),
+          // 사진은 카드 뒤 오른쪽 150폭, 왼쪽으로 갈수록 흐려집니다(글자 자리를 밀지 않음).
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: _photoWidth,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+                stops: [0, 0.7],
+              ).createShader(rect),
+              child: PosterPhoto(card, height: height),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
               children: [
-                Text(
-                  keepAll(card.title),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(14, weight: FontWeight.w700),
+                SizedBox(
+                  width: 26,
+                  height: 32,
+                  child: Center(
+                    child: Text(
+                      '$rank',
+                      style: ts(
+                        22,
+                        weight: FontWeight.w900,
+                        color: rank == 1
+                            ? const Color(0xFFE8590C)
+                            : const Color(0xFF1B9B6C),
+                      ),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  card.category,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ts(10.5, color: AppColors.secondary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 70),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          keepAll(card.title),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(14, weight: FontWeight.w700, height: 1.4),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          card.category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(10.5, color: AppColors.secondary),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          SizedBox(
-            width: _photoWidth,
-            height: height,
-            child: Stack(
-              fit: StackFit.expand,
+          Positioned(
+            right: 16,
+            bottom: 12,
+            child: Row(
               children: [
-                // 사진은 왼쪽으로 갈수록 흐려져 카드 배경에 스며듭니다.
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (rect) => const LinearGradient(
-                      colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
-                      stops: [0, 0.55],
-                    ).createShader(rect),
-                    child: PosterPhoto(card, height: height),
-                  ),
+                const AppIcon(
+                  AppIcons.heartF,
+                  size: 12,
+                  color: AppColors.wrong,
                 ),
-                Positioned(
-                  right: 22,
-                  bottom: 8,
-                  child: Row(
-                    children: [
-                      const AppIcon(
-                        AppIcons.heartF,
-                        size: 12,
-                        color: AppColors.wrong,
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        compactCount(card.likes),
-                        style: ts(
-                          10.5,
-                          weight: FontWeight.w700,
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 2),
+                Text(
+                  compactCount(card.likes),
+                  style: ts(
+                    10.5,
+                    weight: FontWeight.w700,
+                    color: AppColors.secondary,
                   ),
                 ),
               ],
@@ -681,7 +701,14 @@ class _NewCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: ts(10, color: AppColors.secondary)),
+                Text(
+                  label,
+                  style: ts(
+                    10,
+                    weight: FontWeight.w500,
+                    color: AppColors.secondary,
+                  ),
+                ),
                 const SizedBox(height: 5),
                 Text(
                   keepAll(card.title),
@@ -757,12 +784,12 @@ class _InterestTile extends StatelessWidget {
                 Stat.likes(card.likes, iconSize: 12),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               keepAll(card.title),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: ts(14, weight: FontWeight.w700, height: 1.4),
+              style: ts(14, weight: FontWeight.w700, height: 1.45),
             ),
           ],
         ),

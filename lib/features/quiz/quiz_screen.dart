@@ -117,7 +117,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               color: AppColors.mintDark,
               borderColor: AppColors.mintLine,
               size: 11.5,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
             ),
           ],
         ),

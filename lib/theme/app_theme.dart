@@ -62,6 +62,7 @@ abstract final class AppTheme {
         centerTitle: false,
         titleSpacing: AppDimens.pagePadding,
         titleTextStyle: apply(AppTextStyles.logo),
+        shape: const Border(bottom: BorderSide(color: AppColors.barLine)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: AppDimens.bottomNavHeight,

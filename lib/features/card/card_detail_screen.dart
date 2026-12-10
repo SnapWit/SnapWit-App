@@ -272,8 +272,8 @@ class _PhotoRow extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(6),
                 gradient: const LinearGradient(
@@ -353,7 +353,7 @@ class _SourceRow extends StatelessWidget {
         child: Row(
           children: [
             CircleAvatar(
-              radius: 16,
+              radius: 17,
               backgroundColor: required
                   ? AppColors.mintBackground
                   : AppColors.soft,
