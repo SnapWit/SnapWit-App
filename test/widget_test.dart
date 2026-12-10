@@ -402,6 +402,59 @@ void main() {
     });
   });
 
+  group('숏츠 빠른 연속 넘기기에서도 광고를 건너뛰지 않는다', () {
+    for (final gapMs in const [0, 16, 60]) {
+      for (final dx in const [-300.0, -600.0, -1200.0]) {
+        testWidgets('앞으로 gap=$gapMs dx=$dx', (tester) async {
+          await pumpApp(tester);
+          await tester.tap(tab('숏츠'));
+          await tester.pumpAndSettle();
+          final c = tester.widget<PageView>(find.byType(PageView)).controller!;
+          final start = c.page!;
+          // 5초가 지나기 전에 빠르게 여러 번 넘겨도 세 번째 카드 앞 광고에서 멈춘다.
+          for (var i = 0; i < 8; i++) {
+            await tester.fling(find.byType(PageView), Offset(dx, 0), 4000);
+            await tester.pump(Duration(milliseconds: gapMs));
+          }
+          await tester.pump(const Duration(milliseconds: 600));
+          expect(c.page! - start, closeTo(2, 0.1));
+          expect(find.textContaining('초 후 건너뛰기'), findsOneWidget);
+        });
+      }
+    }
+
+    testWidgets('한 번에 길게 끌어도 광고 자리를 지나치지 않는다', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      final c = tester.widget<PageView>(find.byType(PageView)).controller!;
+      final start = c.page!;
+      await tester.fling(find.byType(PageView), const Offset(-900, 0), 3000);
+      await tester.pumpAndSettle();
+      expect(c.page! - start, 1);
+      await tester.fling(find.byType(PageView), const Offset(-900, 0), 3000);
+      await tester.pumpAndSettle();
+      expect(c.page! - start, 2);
+      expect(find.textContaining('대형 자유형 배너'), findsOneWidget);
+    });
+
+    testWidgets('뒤로 빠르게 넘겨도 광고가 끼어든다', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      final c = tester.widget<PageView>(find.byType(PageView)).controller!;
+      final start = c.page!;
+      // 뒤로 가는 광고는 카드 번호 0 앞에 끼어들어 8번째 이동에서 만납니다.
+      for (var i = 0; i < 12; i++) {
+        await tester.fling(find.byType(PageView), const Offset(600, 0), 4000);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.textContaining('초 후 건너뛰기'), findsOneWidget);
+      expect(start - c.page!, lessThan(10));
+    });
+  });
+
   testWidgets('숏츠 검색창은 카드를 넘겨도 계속 보이고 누르면 검색 화면이 열린다', (tester) async {
     await pumpApp(tester);
     await tester.tap(tab('숏츠'));
@@ -521,7 +574,7 @@ void main() {
     expect(urlOf('javascript:alert(1)'), Uri.https('nasa.gov'));
   });
 
-  testWidgets('카드 상세는 그림과 사진 출처를 보여 주고, 없으면 빈 그림을 보여 준다', (tester) async {
+  testWidgets('카드 상세는 그림과 사진 출처를 보여 주고, 없으면 그림 자리를 그리지 않는다', (tester) async {
     final container = await pumpApp(tester);
     final router = container.read(routerProvider);
     router.push(Routes.card('card-1'));
@@ -533,7 +586,7 @@ void main() {
 
     router.pushReplacement(Routes.card('card-2'));
     await tester.pumpAndSettle();
-    expect(find.byType(CardImage), findsOneWidget);
+    expect(find.byType(CardImage), findsNothing);
     expect(find.textContaining('그림 '), findsNothing);
     expect(find.textContaining('사진:'), findsNothing);
   });

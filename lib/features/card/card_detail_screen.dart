@@ -63,15 +63,16 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // 대표 그림은 화면 폭 가득(390×219), 없으면 빈 그림.
-          AspectRatio(
-            aspectRatio: 390 / 219,
-            child: CardImage(
-              card,
+          // 대표 그림은 화면 폭 가득(390×219). 그림이 없는 카드는 자리를 비우지 않습니다.
+          if (card.imageUrl != null)
+            AspectRatio(
               aspectRatio: 390 / 219,
-              borderRadius: BorderRadius.zero,
+              child: CardImage(
+                card,
+                aspectRatio: 390 / 219,
+                borderRadius: BorderRadius.zero,
+              ),
             ),
-          ),
           if (card.imageUrl != null && card.imageCredit != null)
             Align(
               alignment: Alignment.centerRight,
