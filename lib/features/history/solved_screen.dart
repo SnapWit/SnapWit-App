@@ -67,11 +67,13 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
               children: [
                 Inset(
                   child: Segmented(
-                    options: const ['전체', '틀린 문제만'],
+                    options: const ['전체', '틀린 문제'],
                     selected: _filter,
                     onChanged: (i) => setState(() => _filter = i),
                   ),
                 ),
+                // 캔버스: 본문 간격 16 − 날짜 제목 위로 당김 12
+                const SizedBox(height: 4),
                 if (days.isEmpty)
                   EmptyNote(
                     _filter == 0 ? '아직 푼 문제가 없어요' : '틀린 문제가 없어요',
@@ -79,11 +81,21 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                   ),
                 for (final day in days.entries) ...[
                   DateHeader(day.key, day.value.length),
-                  for (final e in day.value)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                      child: CardBox(radius: 14, child: _row(e)),
+                  // 하루치는 카드 한 장, 줄 사이는 1px 선(캔버스 .cardbox.list).
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                    child: CardBox(
+                      child: Column(
+                        children: [
+                          for (final (i, e) in day.value.indexed) ...[
+                            if (i > 0)
+                              const Divider(height: 1, color: AppColors.line),
+                            _row(e),
+                          ],
+                        ],
+                      ),
                     ),
+                  ),
                 ],
               ],
             ),
@@ -102,10 +114,10 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 52),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
               child: Row(
                 children: [
-                  ResultPill(entry.correct),
+                  ResultPill(entry.correct, tall: true),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -138,89 +150,160 @@ class _SolvedDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final q = entry.question;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF6FAFA),
-        border: Border(top: BorderSide(color: AppColors.line)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Box('문제', q.text),
-          const SizedBox(height: 8),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _Box(
-                    '내 답',
-                    entry.myAnswer,
-                    background: entry.correct
-                        ? AppColors.correctBackground
-                        : AppColors.wrongBackground,
-                    color: entry.correct ? AppColors.correct : AppColors.wrong,
-                  ),
-                ),
-                if (q.answer.isNotEmpty) const SizedBox(width: 8),
-                if (q.answer.isNotEmpty)
-                  Expanded(
-                    child: _Box(
-                      '정답',
-                      q.answer,
-                      background: AppColors.correctBackground,
-                      color: AppColors.correct,
-                    ),
-                  ),
-              ],
+    const line = Border(top: BorderSide(color: AppColors.line));
+    return Padding(
+      // 캔버스 .rx: 바탕 흰색, 안쪽 0 14 14 / .rxb: #F6FAFA, 모서리 10, 테두리 없음
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6FAFA),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Section(
+              '문제',
+              child: Text(
+                q.text,
+                style: ts(12.5, weight: FontWeight.w700, height: 1.7),
+              ),
             ),
-          ),
-          if (q.explanation.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _Box('해설', q.explanation),
-          ],
-          Row(
-            children: [
-              if (q.cardId != null)
-                TextButton(
-                  onPressed: () => openCard(context, q.cardId!),
-                  child: Text(
-                    '출처 카드 보기',
-                    style: ts(
-                      12,
-                      weight: FontWeight.w700,
-                      color: AppColors.mintDark,
-                    ),
-                  ),
+            DecoratedBox(
+              decoration: const BoxDecoration(border: line),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
                 ),
-              const Spacer(),
-              TextButton(
-                onPressed: onRemove,
-                child: Text(
-                  '기록 삭제',
-                  style: ts(
-                    12,
-                    weight: FontWeight.w700,
-                    color: AppColors.wrong,
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _Answer(
+                        '내 답',
+                        entry.myAnswer,
+                        entry.correct
+                            ? AppColors.correctBackground
+                            : AppColors.wrongBackground,
+                        entry.correct ? AppColors.correct : AppColors.wrong,
+                      ),
+                    ),
+                    if (q.answer.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _Answer(
+                          '정답',
+                          q.answer,
+                          AppColors.correctBackground,
+                          AppColors.correct,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+            if (q.explanation.isNotEmpty)
+              _Section(
+                '해설',
+                topLine: true,
+                child: Text(
+                  q.explanation,
+                  style: ts(12.5, color: const Color(0xFF35505A), height: 1.7),
+                ),
+              ),
+            DecoratedBox(
+              decoration: const BoxDecoration(border: line),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    if (q.cardId != null)
+                      InkWell(
+                        onTap: () => openCard(context, q.cardId!),
+                        child: Row(
+                          children: [
+                            Text(
+                              '출처 카드 보기',
+                              style: ts(
+                                12,
+                                weight: FontWeight.w700,
+                                color: AppColors.mintDark,
+                              ),
+                            ),
+                            const AppIcon(
+                              AppIcons.right,
+                              size: 13,
+                              color: AppColors.mintDark,
+                            ),
+                          ],
+                        ),
+                      ),
+                    const Spacer(),
+                    InkWell(
+                      onTap: onRemove,
+                      child: Text(
+                        '기록 삭제',
+                        style: ts(
+                          12,
+                          weight: FontWeight.w700,
+                          color: AppColors.wrong,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Box extends StatelessWidget {
-  const _Box(
-    this.label,
-    this.text, {
-    this.background = AppColors.card,
-    this.color = AppColors.ink,
-  });
+/// 캔버스 .rs: 안쪽 10/12, 작은 제목 10 w700 아래 4.
+class _Section extends StatelessWidget {
+  const _Section(this.label, {required this.child, this.topLine = false});
+
+  final String label;
+  final Widget child;
+  final bool topLine;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      border: topLine
+          ? const Border(top: BorderSide(color: AppColors.line))
+          : null,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: ts(
+            10,
+            weight: FontWeight.w700,
+            color: AppColors.secondary,
+            spacing: 0.2,
+          ),
+        ),
+        const SizedBox(height: 4),
+        child,
+      ],
+    ),
+  );
+}
+
+/// 캔버스 .ap: 모서리 6, 안쪽 6/10, 값 13 w700, 작은 제목 10.
+class _Answer extends StatelessWidget {
+  const _Answer(this.label, this.text, this.background, this.color);
 
   final String label;
   final String text;
@@ -228,21 +311,21 @@ class _Box extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: ts(10.5, color: AppColors.secondary)),
-          Text(text, style: ts(12.5, color: color, height: 1.6)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: ts(10, color: color.withValues(alpha: .85))),
+        Text(
+          text,
+          style: ts(13, weight: FontWeight.w700, color: color),
+        ),
+      ],
+    ),
+  );
 }
