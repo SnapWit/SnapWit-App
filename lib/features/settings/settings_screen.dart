@@ -23,7 +23,7 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
         children: [
-          const SectionHeader('내 설정'),
+          const SectionHeader('내 설정', gap: AppDimens.titleToContent),
           ListCard(
             children: [
               ListRow(
@@ -57,8 +57,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          const SectionHeader('문의'),
+          const SizedBox(height: AppDimens.zoneGap),
+          const SectionHeader('문의', gap: AppDimens.titleToContent),
           ListCard(
             children: [
               ListRow(
@@ -74,8 +74,8 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          const SectionHeader('정보'),
+          const SizedBox(height: AppDimens.zoneGap),
+          const SectionHeader('정보', gap: AppDimens.titleToContent),
           ListCard(
             children: [
               ListRow(
@@ -90,7 +90,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimens.zoneGap),
           Text(
             'SnapWit 0.1 (프로토타입)',
             textAlign: TextAlign.center,

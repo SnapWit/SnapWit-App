@@ -13,12 +13,37 @@ class AppShell extends ConsumerWidget {
 
   static const _shortsTab = 0;
 
-  static const _tabs = [
-    ('숏츠', AppIcons.cards, AppIcons.cardsF),
-    ('퀴즈', AppIcons.question, AppIcons.questionF),
-    ('홈', AppIcons.home, AppIcons.homeF),
-    ('기록', AppIcons.clock, AppIcons.clockF),
-    ('설정', AppIcons.gear, AppIcons.gearF),
+  /// 퀴즈 탭은 Flutter 기본 Material 아이콘(help_outline / help)을 씁니다.
+  static const _tabs = <(String, Widget, Widget)>[
+    (
+      '숏츠',
+      AppIcon(AppIcons.cards, color: AppColors.secondary),
+      AppIcon(AppIcons.cardsF, color: AppColors.mintDark),
+    ),
+    (
+      '퀴즈',
+      Icon(
+        Icons.help_outline,
+        size: AppDimens.tabIconSize,
+        color: AppColors.secondary,
+      ),
+      Icon(Icons.help, size: AppDimens.tabIconSize, color: AppColors.mintDark),
+    ),
+    (
+      '홈',
+      AppIcon(AppIcons.home, color: AppColors.secondary),
+      AppIcon(AppIcons.homeF, color: AppColors.mintDark),
+    ),
+    (
+      '기록',
+      AppIcon(AppIcons.clock, color: AppColors.secondary),
+      AppIcon(AppIcons.clockF, color: AppColors.mintDark),
+    ),
+    (
+      '설정',
+      AppIcon(AppIcons.gear, color: AppColors.secondary),
+      AppIcon(AppIcons.gearF, color: AppColors.mintDark),
+    ),
   ];
 
   @override
@@ -50,8 +75,8 @@ class AppShell extends ConsumerWidget {
             destinations: [
               for (final (label, icon, selected) in _tabs)
                 NavigationDestination(
-                  icon: AppIcon(icon, color: AppColors.secondary),
-                  selectedIcon: AppIcon(selected, color: AppColors.mintDark),
+                  icon: icon,
+                  selectedIcon: selected,
                   label: label,
                 ),
             ],

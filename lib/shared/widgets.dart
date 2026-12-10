@@ -171,9 +171,13 @@ class SectionHeader extends StatelessWidget {
     this.action,
     this.actionIcon = AppIcons.right,
     this.onAction,
+    this.gap = AppDimens.sectionTitleGap,
   });
 
   final String title;
+
+  /// 제목 아래 간격.
+  final double gap;
   final String? action;
   final IconPath? actionIcon;
   final VoidCallback? onAction;
@@ -181,7 +185,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimens.sectionTitleGap),
+      padding: EdgeInsets.only(bottom: gap),
       child: Row(
         children: [
           Expanded(
