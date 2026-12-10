@@ -2,23 +2,21 @@ import 'package:flutter/material.dart';
 
 import 'widgets.dart';
 
-/// 3줄 요약: 흰 카드(모서리 14, 그림자), 위쪽 민트 알약 라벨, 줄 사이 선.
-/// [compact]는 숏츠용(조금 작게)입니다. 번호 표시는 쓰지 않습니다.
+/// 3줄 요약: 흰 카드(모서리 14, 테두리, 그림자), 위쪽 민트 알약 라벨, 줄 사이 선.
+/// 상세와 숏츠가 같은 컴포넌트이고 [compact]만 글자가 작습니다. 번호·점은 쓰지 않습니다.
 class SummaryBlock extends StatelessWidget {
   const SummaryBlock(this.lines, {super.key, this.compact = false});
 
   final List<String> lines;
   final bool compact;
 
-  static const _textColor = Color(0xFF243B41);
+  static const _compactTextColor = Color(0xFF4A5F65);
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: compact
-          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
-          : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(14),
@@ -28,15 +26,37 @@ class SummaryBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Pill('3줄 요약', size: 11),
+          Container(
+            height: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.mintBackground,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '3줄 요약',
+              style: ts(
+                compact ? 9.5 : 10.5,
+                weight: FontWeight.w800,
+                color: AppColors.mintDark,
+                height: 1,
+              ),
+            ),
+          ),
           for (final (i, line) in lines.indexed) ...[
-            if (i > 0)
-              Divider(height: compact ? 13 : 17, color: AppColors.line)
-            else
-              SizedBox(height: compact ? 8 : 10),
-            Text(
-              line,
-              style: ts(compact ? 12.5 : 13, color: _textColor, height: 1.55),
+            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                line,
+                style: ts(
+                  compact ? 12 : 13,
+                  weight: FontWeight.w500,
+                  color: compact ? _compactTextColor : AppColors.ink,
+                  height: 1.55,
+                ),
+              ),
             ),
           ],
         ],
