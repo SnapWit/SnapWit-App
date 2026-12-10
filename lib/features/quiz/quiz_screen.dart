@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -46,6 +48,41 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       return;
     }
     setState(() => _explaining = true);
+    _showExplanation();
+  }
+
+  /// 해설은 바텀시트로 띄웁니다. 퀴즈 탭 안의 네비게이터를 쓰므로 하단 탭은 가려지지 않고,
+  /// 해설을 확인한 뒤 '다음 문제'로만 닫힙니다(바깥 터치·드래그로는 닫히지 않음).
+  void _showExplanation() {
+    final quiz = ref.read(quizProvider);
+    final index = quiz.answers.length - 1;
+    final question = quiz.questions[index];
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: false,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.transparent,
+      elevation: 0,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        reverseDuration: Duration(milliseconds: 220),
+      ),
+      builder: (sheetContext) => _Explanation(
+        // 문제를 풀 때마다 광고를 새로 불러옵니다.
+        key: ValueKey('explanation-$index'),
+        question: question,
+        correct: quiz.correctAt(index),
+        nextLabel: index == quiz.questions.length - 1 ? '결과 보기' : '다음 문제',
+        onNext: () {
+          Navigator.of(sheetContext).pop();
+          _next();
+        },
+      ),
+    );
   }
 
   void _next() {
@@ -204,29 +241,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               _shortAnswer(question, mine),
           ],
         ),
-        if (_explaining) ...[
+        // 해설 시트 뒤 막(rgba(18,52,59,.4))은 탭 위 본문 영역만 덮습니다.
+        if (_explaining)
           const Positioned.fill(child: ColoredBox(color: Color(0x6612343B))),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            top: 0,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              // 디자인 .sheet: left/right/bottom 0. 화면 폭 전체이고 여백이 없습니다.
-              child: _Explanation(
-                // 문제를 풀 때마다 광고를 새로 불러옵니다.
-                key: ValueKey('explanation-$index'),
-                question: question,
-                correct: quiz.correctAt(index),
-                nextLabel: index == quiz.questions.length - 1
-                    ? '결과 보기'
-                    : '다음 문제',
-                onNext: _next,
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -364,126 +381,191 @@ class _Explanation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = correct ? AppColors.correct : AppColors.wrong;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 1, end: 0),
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
-      builder: (context, t, child) =>
-          FractionalTranslation(translation: Offset(0, t), child: child),
-      // 캔버스 .sheet: 흰 바탕, 위 모서리 8, 위 1px 선, 위로 퍼지는 그림자.
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(AppDimens.sheetRadius),
-          ),
-          border: Border(top: BorderSide(color: AppColors.barLine)),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x3812343B),
-              offset: Offset(0, -10),
-              blurRadius: 30,
-            ),
-          ],
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppDimens.sheetRadius),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        border: Border(top: BorderSide(color: AppColors.barLine)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x3812343B),
+            offset: Offset(0, -10),
+            blurRadius: 30,
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    height: 28,
-                    padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
-                    decoration: BoxDecoration(
-                      color: correct
-                          ? AppColors.correctBackground
-                          : AppColors.wrongBackground,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      children: [
-                        AppIcon(
-                          correct ? AppIcons.check : AppIcons.x,
-                          size: 15,
-                          color: color,
+                  Row(
+                    children: [
+                      Container(
+                        height: 28,
+                        padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
+                        decoration: BoxDecoration(
+                          color: correct
+                              ? AppColors.correctBackground
+                              : AppColors.wrongBackground,
+                          borderRadius: BorderRadius.circular(999),
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          correct ? '정답' : '오답',
-                          style: ts(
-                            12.5,
-                            weight: FontWeight.w700,
-                            color: color,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '정답: ${question.answer}',
-                      style: ts(15, weight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  question.explanation,
-                  style: ts(12.5, color: AppColors.bodyText, height: 1.7),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  if (question.cardId != null)
-                    InkWell(
-                      onTap: () => openCard(context, question.cardId!),
-                      child: SizedBox(
-                        height: 36,
                         child: Row(
                           children: [
-                            Text(
-                              '출처 카드 보기',
-                              style: ts(
-                                12,
-                                weight: FontWeight.w700,
-                                color: AppColors.mintDark,
-                              ),
+                            AppIcon(
+                              correct ? AppIcons.check : AppIcons.x,
+                              size: 15,
+                              color: color,
                             ),
-                            const AppIcon(
-                              AppIcons.right,
-                              size: 14,
-                              color: AppColors.mintDark,
+                            const SizedBox(width: 4),
+                            Text(
+                              correct ? '정답' : '오답',
+                              style: ts(
+                                12.5,
+                                weight: FontWeight.w700,
+                                color: color,
+                              ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '정답: ${question.answer}',
+                          style: ts(15, weight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Divider(),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      question.explanation,
+                      style: ts(12.5, color: AppColors.bodyText, height: 1.7),
                     ),
-                  const Spacer(),
-                  SizedBox(
-                    width: 120,
-                    child: AppButton(nextLabel, height: 36, onPressed: onNext),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (question.cardId != null)
+                        InkWell(
+                          onTap: () => openCard(context, question.cardId!),
+                          child: SizedBox(
+                            height: 36,
+                            child: Row(
+                              children: [
+                                Text(
+                                  '출처 카드 보기',
+                                  style: ts(
+                                    12,
+                                    weight: FontWeight.w700,
+                                    color: AppColors.mintDark,
+                                  ),
+                                ),
+                                const AppIcon(
+                                  AppIcons.right,
+                                  size: 14,
+                                  color: AppColors.mintDark,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      SizedBox(
+                        width: 120,
+                        child: AppButton(
+                          nextLabel,
+                          height: 36,
+                          onPressed: onNext,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에만 둡니다.
-              const SizedBox(height: 16),
-              const AdSlot(
-                '광고 · 적응형 (가로 맞춤)',
-                note: '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
-                height: 140,
-              ),
-            ],
-          ),
+            ),
+            // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에, 시트 좌우·아래 끝까지 꽉 차게 둡니다.
+            const SizedBox(height: 16),
+            const _SheetAd(),
+          ],
         ),
       ),
     );
   }
+}
+
+/// 해설 시트 아래 적응형 광고: 화면 전체 폭 × 140, 위쪽에만 점선, 줄무늬 바탕.
+class _SheetAd extends StatelessWidget {
+  const _SheetAd();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _SheetAdPainter(),
+      child: SizedBox(
+        height: 140,
+        width: double.infinity,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '광고 · 적응형 (가로 맞춤)',
+              style: ts(
+                12,
+                weight: FontWeight.w700,
+                color: AppColors.secondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
+              style: ts(12, color: AppColors.secondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetAdPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 캔버스: repeating-linear-gradient(135deg, #F7F9F9 0 10px, #F2F6F6 10px 20px)
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          const Offset(14.142, 14.142),
+          const [
+            Color(0xFFF7F9F9),
+            Color(0xFFF7F9F9),
+            Color(0xFFF2F6F6),
+            Color(0xFFF2F6F6),
+          ],
+          const [0, 0.5, 0.5, 1],
+          TileMode.repeated,
+        ),
+    );
+    final line = Paint()
+      ..color = const Color(0xFF9AA9AE)
+      ..strokeWidth = 0.67;
+    for (var x = 0.0; x < size.width; x += 8) {
+      canvas.drawLine(Offset(x, 0.33), Offset(x + 4, 0.33), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

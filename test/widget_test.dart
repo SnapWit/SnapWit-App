@@ -192,6 +192,19 @@ void main() {
       );
       expect(tester.getRect(ad.first).height, 140);
       expect(tester.getRect(ad.first).top, greaterThan(next));
+      // 바텀시트: 광고는 화면 폭 전체이고 시트 바닥이 하단 탭 바로 위에 닿는다.
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(tester.getRect(ad.first).width, size.width);
+      expect(
+        tester.getRect(find.byType(BottomSheet)).bottom,
+        tester.getRect(find.byType(NavigationBar)).top,
+      );
+      // 바깥을 눌러도 닫히지 않고, '다음 문제'로만 닫힌다.
+      await tester.tapAt(const Offset(10, 100));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tapText(tester, '다음 문제');
+      expect(find.byType(BottomSheet), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
