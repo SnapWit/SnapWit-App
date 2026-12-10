@@ -111,7 +111,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             ),
             if (!keyboard)
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
                 child: AdSlot(
                   '광고 · 적응형 (가로 맞춤)',
                   note: '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
@@ -191,13 +191,17 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             top: 0,
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: _Explanation(
-                question: question,
-                correct: quiz.correctAt(index),
-                nextLabel: index == quiz.questions.length - 1
-                    ? '결과 보기'
-                    : '다음 문제',
-                onNext: _next,
+              // 해설 상자는 광고 영역에 붙지 않게 아래로 띄우고 모서리를 모두 둥글게 합니다.
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
+                child: _Explanation(
+                  question: question,
+                  correct: quiz.correctAt(index),
+                  nextLabel: index == quiz.questions.length - 1
+                      ? '결과 보기'
+                      : '다음 문제',
+                  onNext: _next,
+                ),
               ),
             ),
           ),
@@ -348,9 +352,7 @@ class _Explanation extends StatelessWidget {
         color: AppColors.card,
         elevation: 12,
         shadowColor: const Color(0x6612343B),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppDimens.sheetRadius),
-        ),
+        borderRadius: BorderRadius.circular(AppDimens.sheetRadius),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(

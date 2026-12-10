@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../shared/widgets.dart';
+import '../state/api_providers.dart';
 
 /// 하단 탭 4개를 가진 앱의 바깥 틀.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
+
+  static const _shortsTab = 1;
 
   static const _tabs = [
     ('홈', AppIcons.home, AppIcons.homeF),
@@ -17,7 +21,7 @@ class AppShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
@@ -32,10 +36,16 @@ class AppShell extends StatelessWidget {
           child: NavigationBar(
             selectedIndex: shell.currentIndex,
             // 현재 탭을 다시 누르면 그 탭의 첫 화면으로 돌아갑니다.
-            onDestinationSelected: (index) => shell.goBranch(
-              index,
-              initialLocation: index == shell.currentIndex,
-            ),
+            onDestinationSelected: (index) {
+              // 다른 탭에서 숏츠 탭으로 들어올 때마다 순서를 새로 섞습니다.
+              if (index == _shortsTab && shell.currentIndex != _shortsTab) {
+                ref.read(shortsShuffleProvider.notifier).reshuffle();
+              }
+              shell.goBranch(
+                index,
+                initialLocation: index == shell.currentIndex,
+              );
+            },
             destinations: [
               for (final (label, icon, selected) in _tabs)
                 NavigationDestination(

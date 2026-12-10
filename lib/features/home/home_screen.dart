@@ -26,12 +26,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _periods = {'이번 주': 'week', '이번 달': 'month', '전체': 'all'};
   var _period = _periods.keys.first;
 
-  /// 새로고침할 때마다 추천 카드의 시작 위치를 옮깁니다.
-  var _recommendStart = 0;
-
-  /// 당겨서 새로고침하면 서버에서 다시 받고 추천 카드가 바뀝니다.
+  /// 당겨서 새로고침하면 서버에서 다시 받고, 추천·관심 분야 카드는 새로 무작위로 고릅니다.
+  /// 화제·좋아요·새로 올라온은 순위나 최신순이라 섞지 않고 다시 받기만 합니다.
   Future<void> _refresh() async {
-    setState(() => _recommendStart += 3);
+    ref.read(homeShuffleProvider.notifier).reshuffle();
     ref
       ..invalidate(interestCardsProvider)
       ..invalidate(trendingProvider)
@@ -67,15 +65,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     List<TriviaCard> listOf(AsyncValue<List<TriviaCard>> v) =>
         v.value ?? const [];
     final fresh = listOf(newest);
-    final matched = listOf(ref.watch(interestCardsProvider));
+    final picks = ref.watch(homePicksProvider);
     final hot = listOf(ref.watch(trendingProvider));
     final topLiked = listOf(ref.watch(topLikedProvider(_periods[_period]!)));
-    // 관심 분야 카드에서 3장씩 돌려 가며 추천합니다. 없으면 새로 올라온 카드에서.
-    final pool = matched.isEmpty ? fresh : matched;
-    final recommended = [
-      for (var i = 0; i < pool.length && i < 3; i++)
-        pool[(_recommendStart + i) % pool.length],
-    ];
+    final recommended = picks.recommended;
     Widget dim(TriviaCard card, Widget child) =>
         Opacity(opacity: seen.contains(card.id) ? 0.78 : 1, child: child);
 
@@ -104,7 +97,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _Recommended(
-                      key: ValueKey(_recommendStart),
+                      key: ValueKey(
+                        [for (final c in recommended) c.id].join(','),
+                      ),
                       cards: recommended,
                     ),
                     const SizedBox(height: AppDimens.sectionGap),
@@ -198,7 +193,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     // 화면 양끝까지 닿는 전폭 타일.
                     _InterestList([
-                      for (final c in matched.take(4)) dim(c, _InterestTile(c)),
+                      for (final c in picks.interests) dim(c, _InterestTile(c)),
                     ]),
                   ],
                 ),

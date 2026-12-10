@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_config.dart';
@@ -31,8 +32,35 @@ class ApiClient {
 
   String? token;
 
+  static var _baseLogged = false;
+
+  /// 디버그 빌드에서만 콘솔에 한 줄씩 남깁니다. 토큰, 헤더, 응답 본문, 쿼리는 쓰지 않습니다.
+  void _log(String line) {
+    if (kDebugMode) debugPrint('[API] $line');
+  }
+
   /// 401을 받으면 토큰을 새로 받아 오는 일. 성공하면 true를 돌려주고 한 번만 다시 시도합니다.
   Future<bool> Function()? onUnauthorized;
+
+  /// 토큰을 새로 받지 못해 로그인이 풀렸을 때(저장된 토큰을 지우고 세션을 로그아웃으로).
+  void Function()? onSessionExpired;
+
+  /// 동시에 여러 요청이 401을 받아도 토큰 갱신은 한 번만 합니다.
+  Future<bool>? _refreshing;
+
+  Future<bool> _refresh() => _refreshing ??= () async {
+    try {
+      return await (onUnauthorized?.call() ?? Future.value(false));
+    } on ApiException catch (e) {
+      // 연결 문제로 갱신을 못 했을 땐 로그인을 풀지 않고 이 요청만 실패시킵니다.
+      if (e.isNetwork) rethrow;
+      return false;
+    } catch (_) {
+      return false;
+    } finally {
+      _refreshing = null;
+    }
+  }();
 
   Uri _uri(String path, Map<String, Object?>? query) {
     final params = <String, String>{};
@@ -70,28 +98,60 @@ class ApiClient {
       request.headers['Authorization'] = 'Bearer $bearer';
     }
 
+    if (kDebugMode && !_baseLogged) {
+      _baseLogged = true;
+      _log('base URL = $_base');
+    }
+    final watch = Stopwatch()..start();
     final http.Response response;
     try {
       response = await http.Response.fromStream(
         await _http.send(request).timeout(_timeout),
       );
     } on TimeoutException {
+      _log(
+        '$method $path FAILED: TimeoutException (${watch.elapsedMilliseconds}ms)',
+      );
       throw const ApiException(0, '서버 응답이 늦어요. 잠시 뒤에 다시 해 주세요');
-    } catch (_) {
+    } catch (e) {
+      _log('$method $path FAILED: ${e.runtimeType} $e');
       throw const ApiException(0, '서버에 연결하지 못했어요');
     }
+    _log(
+      '$method $path -> ${response.statusCode} (${watch.elapsedMilliseconds}ms)',
+    );
 
     if (response.statusCode == 401 && auth && bearer != null && retry) {
-      final refresh = onUnauthorized;
-      if (refresh != null && await refresh()) {
-        return send(method, path, query: query, body: body, retry: false);
+      if (token == bearer) {
+        _log('$method $path 401, 토큰을 새로 받는 중');
+        if (await _refresh()) {
+          _log('토큰 새로 받음, $method $path 다시 시도');
+          return send(method, path, query: query, body: body, retry: false);
+        }
+        // 새로 받지 못함: 낡은 토큰을 버리고 손님으로 돌아갑니다.
+        if (token == bearer) {
+          token = null;
+          _log('토큰 갱신 실패, 손님으로 전환');
+          onSessionExpired?.call();
+        }
       }
+      // 이미 다른 요청이 토큰을 바꿨거나 지웠으면 그 상태로 한 번만 다시 시도합니다.
+      return send(
+        method,
+        path,
+        query: query,
+        body: body,
+        auth: token != null,
+        retry: false,
+      );
     }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.bodyBytes.isEmpty) return null;
       return jsonDecode(utf8.decode(response.bodyBytes));
     }
-    throw ApiException(response.statusCode, _messageOf(response));
+    final error = ApiException(response.statusCode, _messageOf(response));
+    _log('$method $path FAILED: $error');
+    throw error;
   }
 
   static String _messageOf(http.Response response) {
