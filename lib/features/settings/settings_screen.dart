@@ -90,7 +90,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppDimens.zoneGap),
+          const SizedBox(height: 28),
           Text(
             'SnapWit 0.1 (프로토타입)',
             textAlign: TextAlign.center,

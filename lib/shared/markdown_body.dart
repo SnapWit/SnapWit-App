@@ -3,6 +3,8 @@
 /// - `## 소제목`
 /// - `**굵게**` (형광펜)
 /// - `[[img:1|설명]]` : 본문 사이의 그림(상세 화면만). 설명은 생략할 수 있습니다.
+/// - `- 글` : 점 목록, `1. 글` : 번호 목록(이어지는 줄은 한 목록)
+/// - `| 가 | 나 |` : 표(첫 줄이 머리, `---` 줄은 건너뜀), `---` : 가로줄
 /// - `> 글` : "알아 두세요" 상자. 이어지는 `>` 줄은 한 상자입니다.
 /// - 그 밖의 줄은 문단. 표시를 하나라도 쓴 글은 첫 문단을 크게 보여 줍니다.
 library;
@@ -15,7 +17,17 @@ import 'card_image.dart';
 import 'image_report.dart';
 import 'widgets.dart';
 
-enum BodyBlockKind { lead, paragraph, heading, callout, image }
+enum BodyBlockKind {
+  lead,
+  paragraph,
+  heading,
+  callout,
+  image,
+  bullets,
+  numbers,
+  table,
+  rule,
+}
 
 class BodyBlock {
   const BodyBlock(this.kind, this.text, {this.n});
@@ -30,6 +42,9 @@ class BodyBlock {
 }
 
 final _bold = RegExp(r'\*\*(.+?)\*\*');
+final _bullet = RegExp(r'^[-*] +(.+)$');
+final _number = RegExp(r'^\d+\. +(.+)$');
+final _ruleLine = RegExp(r'^-{3,}$');
 final _image = RegExp(r'^\[\[img:(\d+)(?:\|(.*))?\]\]$');
 
 List<BodyBlock> parseBody(String source) {
@@ -42,8 +57,47 @@ List<BodyBlock> parseBody(String source) {
     callout.clear();
   }
 
+  // 이어지는 목록·표 줄은 한 덩어리로 모읍니다.
+  BodyBlockKind? group;
+  final grouped = <String>[];
+  void closeGroup() {
+    if (group != null && grouped.isNotEmpty) {
+      blocks.add(BodyBlock(group!, grouped.join('\n')));
+    }
+    group = null;
+    grouped.clear();
+  }
+
+  void add(BodyBlockKind kind, String text) {
+    if (group != kind) closeGroup();
+    group = kind;
+    grouped.add(text);
+  }
+
   for (final raw in source.split('\n')) {
     final line = raw.trim();
+    final bullet = _bullet.firstMatch(line);
+    final number = _number.firstMatch(line);
+    if (bullet != null && !_ruleLine.hasMatch(line)) {
+      marked = true;
+      closeCallout();
+      add(BodyBlockKind.bullets, bullet[1]!);
+      continue;
+    }
+    if (number != null) {
+      marked = true;
+      closeCallout();
+      add(BodyBlockKind.numbers, number[1]!);
+      continue;
+    }
+    if (line.startsWith('|')) {
+      marked = true;
+      closeCallout();
+      // 머리 아래 `|---|---|` 줄은 건너뜁니다.
+      if (!RegExp(r'^[|\s:-]+$').hasMatch(line)) add(BodyBlockKind.table, line);
+      continue;
+    }
+    closeGroup();
     if (line == '>' || line.startsWith('> ')) {
       marked = true;
       callout.add(line.substring(1).trim());
@@ -51,6 +105,11 @@ List<BodyBlock> parseBody(String source) {
     }
     closeCallout();
     if (line.isEmpty) continue;
+    if (_ruleLine.hasMatch(line)) {
+      marked = true;
+      blocks.add(const BodyBlock(BodyBlockKind.rule, ''));
+      continue;
+    }
     final image = _image.firstMatch(line);
     if (image != null) {
       // 그림 줄은 첫 문단 강조에 영향을 주지 않습니다.
@@ -70,6 +129,7 @@ List<BodyBlock> parseBody(String source) {
     }
   }
   closeCallout();
+  closeGroup();
 
   final first = blocks.indexWhere((b) => b.kind != BodyBlockKind.image);
   if (marked && first >= 0 && blocks[first].kind == BodyBlockKind.paragraph) {
@@ -94,10 +154,11 @@ abstract final class _Style {
       ? ts(16, weight: FontWeight.w800, height: 1.4, spacing: -0.16)
       : ts(17, weight: FontWeight.w800, height: 1.4, spacing: -0.17);
 
-  static TextStyle callout(bool compact) => ts(compact ? 13 : 15, height: 1.6);
+  static TextStyle callout(bool compact) =>
+      ts(compact ? 13 : 15, height: compact ? 1.6 : 1.65);
 
   static TextStyle label(bool compact) => ts(
-    compact ? 10.5 : 12,
+    compact ? 10.5 : 15,
     weight: FontWeight.w800,
     color: AppColors.mintDark,
   );
@@ -194,6 +255,113 @@ class MarkdownBody extends StatelessWidget {
             border: Border(left: BorderSide(color: AppColors.mint, width: 4)),
           ),
           child: rich(_Style.heading(compact)),
+        );
+      case BodyBlockKind.bullets:
+      case BodyBlockKind.numbers:
+        final items = block.text.split('\n');
+        final numbered = block.kind == BodyBlockKind.numbers;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    bottom: i == items.length - 1 ? 0 : 8,
+                  ),
+                  child: Stack(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(left: numbered ? 26 : 20),
+                        child: Text.rich(
+                          TextSpan(children: _spans(items[i])),
+                          style: _Style.paragraph(compact),
+                        ),
+                      ),
+                      if (numbered)
+                        Text(
+                          '${i + 1}.',
+                          style: _Style.paragraph(compact).copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.mintDark,
+                          ),
+                        )
+                      else
+                        Positioned(
+                          left: 4,
+                          top: 11,
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: AppColors.mint,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      case BodyBlockKind.rule:
+        return const Padding(
+          padding: EdgeInsets.only(top: 6, bottom: 18),
+          child: Divider(height: 1, thickness: 1, color: AppColors.line),
+        );
+      case BodyBlockKind.table:
+        final rows = [
+          for (final l in block.text.split('\n'))
+            l
+                .replaceAll(RegExp(r'^\||\|$'), '')
+                .split('|')
+                .map((c) => c.trim())
+                .toList(),
+        ];
+        final cols = rows.fold<int>(0, (m, r) => r.length > m ? r.length : m);
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Table(
+            border: const TableBorder(
+              horizontalInside: BorderSide(color: AppColors.line),
+            ),
+            children: [
+              for (var r = 0; r < rows.length; r++)
+                TableRow(
+                  decoration: r == 0
+                      ? const BoxDecoration(color: AppColors.mintBackground)
+                      : null,
+                  children: [
+                    for (var c = 0; c < cols; c++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        child: Text.rich(
+                          TextSpan(
+                            children: _spans(
+                              c < rows[r].length ? rows[r][c] : '',
+                            ),
+                          ),
+                          style: ts(
+                            14,
+                            weight: r == 0 ? FontWeight.w800 : FontWeight.w400,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
         );
       case BodyBlockKind.callout:
         return Container(

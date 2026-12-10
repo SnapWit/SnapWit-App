@@ -34,8 +34,8 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
   @override
   Widget build(BuildContext context) {
     final sources = ref.watch(sourcesProvider);
-    final note = ts(11.5, color: AppColors.secondary, height: 1.6);
-    final bold = ts(11.5, weight: FontWeight.w700, height: 1.6);
+    final note = ts(11.5, color: AppColors.secondary, height: 1.7);
+    final bold = ts(11.5, weight: FontWeight.w700, height: 1.7);
 
     return Scaffold(
       appBar: const SubBar(title: '출처 설정'),
@@ -54,7 +54,8 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
             ),
             style: note,
           ),
-          const SizedBox(height: AppDimens.zoneGap),
+          // 캔버스: 안내 글 아래 여백 -8, 구역 간격 32 → 24
+          const SizedBox(height: AppDimens.zoneGap - 8),
           ..._zone(sources, SourceZone.required, '필수'),
           const SizedBox(height: AppDimens.zoneGap),
           ..._zone(sources, SourceZone.recommended, '권유'),
@@ -84,14 +85,14 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           ListCard(
             children: [
               for (final s in sources.sites)
                 _listed(s, sources.zones[s.domain]),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Text(
             '직접 추가한 사이트는 검수 후 적용돼요. tistory 같은 블로그 플랫폼은 하위 주소까지 구분해서 넣어 주세요.',
             style: note,
@@ -119,7 +120,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
                 MenuAction(s.name, () => notifier.assign(s.domain, zone)),
             ],
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text('+ 추가', style: ts(11.5, color: AppColors.secondary)),
             ),
           ),
@@ -178,6 +179,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
   }
 }
 
+/// 캔버스: 28×28 버튼, 아이콘 18, 오른쪽으로 8 밀어 줄 끝에 붙임.
 class _RowButton extends StatelessWidget {
   const _RowButton(this.icon, this.label, this.onTap);
 
@@ -186,9 +188,14 @@ class _RowButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: label,
-    onPressed: onTap,
-    icon: AppIcon(icon, size: 18, color: AppColors.secondary),
+  Widget build(BuildContext context) => Transform.translate(
+    offset: const Offset(8, 0),
+    child: IconButton(
+      tooltip: label,
+      onPressed: onTap,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+      icon: AppIcon(icon, size: 18, color: AppColors.secondary),
+    ),
   );
 }

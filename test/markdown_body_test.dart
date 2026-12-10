@@ -39,4 +39,16 @@ void main() {
     ]);
     expect(_parse(''), isEmpty);
   });
+
+  test('목록, 표, 가로줄을 알아본다', () {
+    expect(
+      _parse('- 가\n- 나\n1. 하나\n2. 둘\n| 이름 | 값 |\n|---|---|\n| a | 1 |\n---'),
+      [
+        (BodyBlockKind.bullets, '가\n나'),
+        (BodyBlockKind.numbers, '하나\n둘'),
+        (BodyBlockKind.table, '| 이름 | 값 |\n| a | 1 |'),
+        (BodyBlockKind.rule, ''),
+      ],
+    );
+  });
 }

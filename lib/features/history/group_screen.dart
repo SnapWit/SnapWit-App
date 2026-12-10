@@ -69,11 +69,15 @@ class GroupScreen extends ConsumerWidget {
       body: !loggedIn
           ? const GuestRecord()
           : ListView(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
               children: [
                 Text(
                   '카드 ${ids.length}개',
-                  style: ts(12, color: AppColors.secondary),
+                  style: ts(
+                    12.5,
+                    weight: FontWeight.w700,
+                    color: AppColors.secondary,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 if (ids.isEmpty)
