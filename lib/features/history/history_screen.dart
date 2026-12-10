@@ -568,21 +568,26 @@ class _SolvedTile extends StatelessWidget {
 
 /// 푼 문제 카드 위의 맞음/틀림 알약(높이 22, 연한 초록 / 연한 빨강).
 class ResultPill extends StatelessWidget {
-  const ResultPill(this.correct, {super.key});
+  const ResultPill(this.correct, {super.key, this.tall = false});
 
   final bool correct;
+
+  /// 푼 문제 화면 값(높이 24, 모서리 12). 기본은 알약 22.
+  final bool tall;
 
   @override
   Widget build(BuildContext context) {
     final color = correct ? AppColors.correct : AppColors.wrong;
     return Container(
-      height: 22,
-      padding: const EdgeInsets.fromLTRB(6, 0, 8, 0),
+      height: tall ? 24 : 22,
+      padding: tall
+          ? const EdgeInsets.fromLTRB(7, 0, 10, 0)
+          : const EdgeInsets.fromLTRB(6, 0, 8, 0),
       decoration: BoxDecoration(
         color: correct
             ? AppColors.correctBackground
             : AppColors.wrongBackground,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(tall ? 12 : 999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

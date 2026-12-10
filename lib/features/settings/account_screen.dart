@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/google_logo.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 import '../../state/app_state.dart';
@@ -62,57 +63,62 @@ class AccountScreen extends ConsumerWidget {
           const SectionHeader('연동 상태', gap: AppDimens.titleToContent),
           CardBox(
             radius: 14,
-            padding: const EdgeInsets.all(16),
             child: loggedIn
                 ? Column(
                     children: [
-                      Row(
-                        children: [
-                          const CircleAvatar(
-                            radius: 22,
-                            backgroundColor: AppColors.mintBackground,
-                            child: AppIcon(
-                              AppIcons.userCircleF,
-                              size: 26,
-                              color: AppColors.mintDark,
+                      Padding(
+                        padding: const EdgeInsets.all(18)
+                            .copyWith(left: 16, right: 16),
+                        child: Row(
+                          children: [
+                            const CircleAvatar(
+                              radius: 26,
+                              backgroundColor: AppColors.mintBackground,
+                              child: AppIcon(
+                                AppIcons.userCircleF,
+                                size: 30,
+                                color: AppColors.mintDark,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Google 계정 연동됨',
-                                  style: ts(14, weight: FontWeight.w800),
-                                ),
-                                const SizedBox(height: 2),
-                                // 서버가 이름·이메일을 아직 주지 않아 예시 문구입니다.
-                                Text('예시 계정', style: note),
-                              ],
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Google 계정 연동됨',
+                                    style: ts(16, weight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  // 서버가 이름·이메일을 아직 주지 않아 예시 문구입니다.
+                                  Text(
+                                    '예시 계정',
+                                    style: ts(12.5, color: AppColors.secondary),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      const Divider(height: 1, color: AppColors.line),
-                      _InfoRow('로그인 방법', 'Google', logo: true),
-                      const Divider(height: 1, color: AppColors.line),
+                      const _InfoRow('로그인 방식', 'Google', logo: true),
                       const _InfoRow('가입일', '-'),
-                      const Divider(height: 1, color: AppColors.line),
                       const _InfoRow('마지막 동기화', '방금'),
                     ],
                   )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '로그인 안 함 · 이 기기에만 저장돼요',
-                        style: ts(13, weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Text('카드 보기, 숏츠, 퀴즈는 로그인 없이 쓸 수 있어요', style: note),
-                    ],
+                : Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '로그인 안 함 · 이 기기에만 저장돼요',
+                          style: ts(13, weight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text('카드 보기, 숏츠, 퀴즈는 로그인 없이 쓸 수 있어요', style: note),
+                      ],
+                    ),
                   ),
           ),
           const SizedBox(height: AppDimens.zoneGap),
@@ -145,7 +151,7 @@ class AccountScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             AppButton(
               'Google로 연동',
-              icon: AppIcons.googleLogo,
+              iconWidget: const GoogleLogo(size: 16),
               onPressed: () => signInWithToast(context, ref),
             ),
           ],
@@ -163,17 +169,17 @@ class _InfoRow extends StatelessWidget {
   final bool logo;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 11),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: AppColors.line)),
+    ),
     child: Row(
       children: [
-        Text(label, style: ts(12.5, color: AppColors.secondary)),
+        Text(label, style: ts(13, color: AppColors.secondary)),
         const Spacer(),
-        if (logo) ...[
-          const AppIcon(AppIcons.googleLogo, size: 15),
-          const SizedBox(width: 6),
-        ],
-        Text(value, style: ts(12.5, weight: FontWeight.w700)),
+        if (logo) ...[const GoogleLogo(size: 15), const SizedBox(width: 6)],
+        Text(value, style: ts(13, weight: FontWeight.w500)),
       ],
     ),
   );

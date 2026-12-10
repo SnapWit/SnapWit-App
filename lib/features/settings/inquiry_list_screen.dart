@@ -67,7 +67,7 @@ class _InquiryListScreenState extends ConsumerState<InquiryListScreen> {
             if (!_open.remove(q.id)) _open.add(q.id);
           }),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
                 Pill(
@@ -92,7 +92,7 @@ class _InquiryListScreenState extends ConsumerState<InquiryListScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 AppIcon(
                   open ? AppIcons.up : AppIcons.right,
                   size: 16,

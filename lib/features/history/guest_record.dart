@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/google_logo.dart';
 import '../../shared/sheets.dart';
 import '../../shared/widgets.dart';
 
@@ -19,9 +20,9 @@ class GuestRecord extends ConsumerWidget {
               radius: 36,
               backgroundColor: AppColors.mintBackground,
               child: AppIcon(
-                AppIcons.clock,
-                size: 32,
-                color: AppColors.mintDark,
+                AppIcons.clockF,
+                size: 36,
+                color: Color(0xFF34C38F),
               ),
             ),
             const SizedBox(height: 12),
@@ -35,7 +36,8 @@ class GuestRecord extends ConsumerWidget {
             const SizedBox(height: 14),
             AppButton(
               'Google로 연동',
-              icon: AppIcons.googleLogo,
+              iconWidget: const GoogleLogo(size: 16),
+              iconGap: 10,
               height: AppDimens.buttonHeight,
               expand: false,
               onPressed: () => signInWithToast(context, ref),

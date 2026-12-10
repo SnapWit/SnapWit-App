@@ -64,7 +64,7 @@ class StackCard extends StatelessWidget {
             color: Color(0x2412343B),
             offset: Offset(0, -4),
             blurRadius: 8,
-            spreadRadius: -4,
+            spreadRadius: -6,
           ),
         ],
       ),

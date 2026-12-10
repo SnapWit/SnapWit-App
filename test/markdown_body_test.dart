@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:snapwit/shared/markdown_body.dart';
 
@@ -38,5 +39,57 @@ void main() {
       (BodyBlockKind.paragraph, '나'),
     ]);
     expect(_parse(''), isEmpty);
+  });
+
+  test('목록, 표, 가로줄을 알아본다', () {
+    expect(
+      _parse('- 가\n- 나\n1. 하나\n2. 둘\n| 이름 | 값 |\n|---|---|\n| a | 1 |\n---'),
+      [
+        (BodyBlockKind.bullets, '가\n나'),
+        (BodyBlockKind.numbers, '하나\n둘'),
+        (BodyBlockKind.table, '| 이름 | 값 |\n| a | 1 |'),
+        (BodyBlockKind.rule, ''),
+      ],
+    );
+  });
+
+  test('큰 숫자는 이어 쓰면 둘까지 한 줄로 묶인다', () {
+    final blocks = parseBody(
+      '[[big:3|개|카드]]\n[[big:5]]\n[[big:7]]\n\n[[big:9]]',
+    );
+    expect(blocks.map((b) => b.kind), everyElement(BodyBlockKind.big));
+    expect(blocks.map((b) => b.text.split('\n').length), [2, 1, 1]);
+  });
+
+  test('상자 종류와 모르는 표기', () {
+    final blocks = parseBody(
+      '> [!잠깐]\n> 내용\n\n> [!오해]\n> ~~틀림~~ 바로잡기\n\n> [!몰라]\n> 글\n\n[[foo:x]] 끝',
+    );
+    expect(blocks[0].tone, CalloutTone.wait);
+    expect(blocks[0].text, '내용');
+    expect(blocks[1].tone, CalloutTone.myth);
+    expect(blocks[2].tone, CalloutTone.info);
+    expect(blocks[3].text, 'foo:x 끝');
+  });
+
+  testWidgets('상세는 상자 제목을 보이고 숏츠는 상세 전용 항목을 건너뛴다', (tester) async {
+    const text = '## 제목\n\n[[big:3|개|카드]]\n\n> [!잠깐]\n> 내용\n\n> 일반';
+    Future<void> show({required bool compact}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MarkdownBody(text, compact: compact),
+          ),
+        ),
+      ),
+    );
+    await show(compact: false);
+    expect(find.text('잠깐'), findsOneWidget);
+    expect(find.text('알아 두세요'), findsOneWidget);
+    expect(find.textContaining('카드'), findsOneWidget);
+    await show(compact: true);
+    expect(find.text('잠깐'), findsNothing);
+    expect(find.text('제목'), findsNothing);
+    expect(find.text('알아 두세요'), findsOneWidget);
   });
 }

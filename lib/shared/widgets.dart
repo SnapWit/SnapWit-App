@@ -118,7 +118,7 @@ class ListRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 52),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
               if (icon != null) ...[
@@ -338,6 +338,8 @@ class AppButton extends StatelessWidget {
     this.height = 44,
     this.expand = true,
     this.icon,
+    this.iconWidget,
+    this.iconGap = 6,
   });
 
   final String label;
@@ -346,6 +348,10 @@ class AppButton extends StatelessWidget {
   final double height;
   final bool expand;
   final IconPath? icon;
+
+  /// 색을 바꾸지 않는 그림(4색 Google G 등). 있으면 [icon]보다 우선합니다.
+  final Widget? iconWidget;
+  final double iconGap;
 
   @override
   Widget build(BuildContext context) {
@@ -398,9 +404,12 @@ class AppButton extends StatelessWidget {
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (icon != null) ...[
+                if (iconWidget != null) ...[
+                  iconWidget!,
+                  SizedBox(width: iconGap),
+                ] else if (icon != null) ...[
                   AppIcon(icon!, size: 17, color: foreground),
-                  const SizedBox(width: 6),
+                  SizedBox(width: iconGap),
                 ],
                 Text(
                   label,
@@ -882,15 +891,23 @@ class MoreMenu extends StatelessWidget {
 
 /// 짧은 알림.
 void showToast(BuildContext context, String message) {
+  // 캔버스 토스트: 글 길이만큼만 차지하는 알약(좌우 14, 위아래 8).
+  final style = ts(12, color: Colors.white);
+  final screen = MediaQuery.sizeOf(context).width;
+  final painter = TextPainter(
+    text: TextSpan(text: message, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 2,
+  )..layout(maxWidth: screen - 28 - 28);
+  final width = (painter.width + 28).ceilToDouble() + 2;
   ScaffoldMessenger.of(context)
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: ts(12, color: Colors.white),
-        ),
+        content: Text(message, textAlign: TextAlign.center, style: style),
+        width: width,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -905,6 +922,11 @@ void showUndo(BuildContext context, String message, VoidCallback onUndo) {
         content: Text(message, style: ts(12.5, color: Colors.white)),
         duration: const Duration(seconds: 4),
         persist: false,
+        // 캔버스 .snk: 좌우 14, 아래 68, rgba(18,52,59,.94), 모서리 6, 높이 44.
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 68),
+        padding: const EdgeInsets.only(left: 14, right: 6),
+        backgroundColor: const Color(0xF012343B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         action: SnackBarAction(
           label: '되돌리기',
           textColor: const Color(0xFF7FE3BE),
