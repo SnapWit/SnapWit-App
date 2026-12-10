@@ -214,7 +214,8 @@ void main() {
     expect(container.read(solvedProvider), hasLength(5));
 
     await tapText(tester, '광고 보고 10문제 더 풀기');
-    expect(container.read(quizProvider).questions, hasLength(15));
+    // 서버는 오늘 풀지 않은 문제만 새로 준다.
+    expect(container.read(quizProvider).questions, hasLength(10));
     expect(find.text('추가 1/10'), findsOneWidget);
   });
 
@@ -662,7 +663,10 @@ void main() {
   });
 
   testWidgets('푼 문제 카드는 148 폭에 맞음/틀림 알약과 분야·날짜가 있다', (tester) async {
-    await pumpApp(tester);
+    final container = await pumpApp(tester);
+    container
+        .read(solvedProvider.notifier)
+        .restore(SolvedEntry(1, dailyQuestions[0], 'O', DateTime.now()));
     await tester.tap(tab('기록'));
     await tester.pumpAndSettle();
     final tile = find

@@ -57,6 +57,7 @@ class SessionNotifier extends Notifier<Session> {
   Future<void> _loadPaused() async {
     try {
       final paused = await ref.read(meApiProvider).historyPaused();
+      if (!ref.mounted) return;
       state = state.copyWith(paused: paused);
     } catch (_) {
       // 다음에 다시 가져옵니다.
@@ -239,15 +240,17 @@ class ViewedNotifier extends Notifier<List<ViewedEntry>> {
   Future<void> load() async {
     try {
       final items = await ref.read(meApiProvider).history();
+      if (!ref.mounted) return;
       final known = {for (final e in items) e.cardId};
       final local = [
         ...state.where((e) => e.serverId == null && !known.contains(e.cardId)),
       ];
+      // 이 기기에서 방금 본 것이 앞이고(이미 최신순), 서버 기록이 그 뒤를 잇습니다.
       state = [
         ...local,
         for (final h in items)
           ViewedEntry(h.cardId, h.viewedAt, serverId: h.id),
-      ]..sort((a, b) => b.at.compareTo(a.at));
+      ];
       // 카드 제목을 보여 주려고 아직 받지 못한 카드를 가져옵니다.
       final missing = {
         for (final h in items.take(30))
@@ -260,6 +263,7 @@ class ViewedNotifier extends Notifier<List<ViewedEntry>> {
               .detail(id)
               .then<void>((_) {}, onError: (_) {}),
       ]);
+      if (!ref.mounted) return;
       // 카드가 도착했음을 화면에 알립니다.
       state = [...state];
     } catch (_) {
@@ -305,8 +309,9 @@ class ViewedNotifier extends Notifier<List<ViewedEntry>> {
   /// 이 기기와 서버의 본 정보를 모두 지웁니다.
   void clear() {
     state = [];
-    if (_loggedIn)
+    if (_loggedIn) {
       unawaited(ref.read(meApiProvider).deleteAllHistory().catchError((_) {}));
+    }
   }
 
   /// 로그아웃할 때 이 기기에서만 지웁니다(서버에는 남아 있어요).
@@ -331,6 +336,7 @@ class SolvedNotifier extends Notifier<List<SolvedEntry>> {
   Future<void> load() async {
     try {
       final items = await ref.read(meApiProvider).attempts();
+      if (!ref.mounted) return;
       state = [
         for (final a in items)
           SolvedEntry(
@@ -406,6 +412,7 @@ class InterestsNotifier extends Notifier<List<String>> {
     try {
       final ids = await ref.read(meApiProvider).interests();
       final categories = await ref.read(categoriesProvider.future);
+      if (!ref.mounted) return;
       state = [
         for (final c in categories)
           if (ids.contains(c.id)) c.name,
@@ -472,6 +479,7 @@ class SourcesNotifier extends Notifier<Sources> {
       final api = ref.read(meApiProvider);
       final sites = await api.sources();
       final prefs = await api.sourcePrefs();
+      if (!ref.mounted) return;
       _ids
         ..clear()
         ..addAll({for (final s in sites) s.domain: s.id});
@@ -566,6 +574,7 @@ class InquiriesNotifier extends Notifier<List<Inquiry>> {
   Future<void> load() async {
     try {
       final items = await ref.read(meApiProvider).inquiries();
+      if (!ref.mounted) return;
       state = [
         for (var i = 0; i < items.length; i++)
           Inquiry(
@@ -685,6 +694,7 @@ class QuizNotifier extends Notifier<Quiz> {
     state = const Quiz(loading: true);
     try {
       final today = await ref.read(meApiProvider).quizToday();
+      if (!ref.mounted) return;
       state = Quiz(
         bonus: today.rewardClaimed,
         remote: [
@@ -701,6 +711,7 @@ class QuizNotifier extends Notifier<Quiz> {
         ],
       );
     } catch (_) {
+      if (!ref.mounted) return;
       state = const Quiz(failed: true);
     }
   }
