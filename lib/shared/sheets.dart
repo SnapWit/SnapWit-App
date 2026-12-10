@@ -7,18 +7,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/app_state.dart';
 import 'widgets.dart';
 
-Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
+Future<T?> showAppSheet<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  Color barrier = const Color(0x7312343B),
+  EdgeInsets padding = const EdgeInsets.fromLTRB(16, 20, 16, 16),
+}) {
   return showModalBottomSheet<T>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    barrierColor: const Color(0x7312343B),
+    barrierColor: barrier,
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+          padding: padding,
           child: Builder(builder: builder),
         ),
       ),
@@ -35,8 +40,10 @@ class _SheetBody extends StatelessWidget {
     this.child,
     this.cancel = '취소',
     this.danger = false,
+    this.messageGap = 6,
   });
 
+  final double messageGap;
   final String title;
   final String? message;
   final Widget? child;
@@ -53,7 +60,7 @@ class _SheetBody extends StatelessWidget {
       children: [
         Text(title, style: ts(15, weight: FontWeight.w700)),
         if (message != null) ...[
-          const SizedBox(height: 6),
+          SizedBox(height: messageGap),
           Text(
             message!,
             style: ts(12.5, color: AppColors.secondary, height: 1.6),
@@ -115,8 +122,12 @@ Future<bool> requireLogin(BuildContext context, WidgetRef ref) async {
       message: '좋아요, 북마크, 기록은 계정에 저장돼요.',
       cancel: '닫기',
       confirm: 'Google로 연동',
+      messageGap: 4,
       onConfirm: () => Navigator.pop(context, true),
     ),
+    // 캔버스 .lgs: 뒤 어둡게 .4, 안쪽 18/16/18.
+    barrier: const Color(0x6612343B),
+    padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
   );
   if (ok != true || !context.mounted) return false;
   return signInWithToast(context, ref);
