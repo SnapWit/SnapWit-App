@@ -571,7 +571,7 @@ void main() {
     expect(urlOf('javascript:alert(1)'), Uri.https('nasa.gov'));
   });
 
-  testWidgets('카드 상세는 그림과 사진 출처를 보여 주고, 없으면 빈 그림을 보여 준다', (tester) async {
+  testWidgets('카드 상세는 그림과 사진 출처를 보여 주고, 없으면 그림 자리를 그리지 않는다', (tester) async {
     final container = await pumpApp(tester);
     final router = container.read(routerProvider);
     router.push(Routes.card('card-1'));
@@ -583,7 +583,7 @@ void main() {
 
     router.pushReplacement(Routes.card('card-2'));
     await tester.pumpAndSettle();
-    expect(find.byType(CardImage), findsOneWidget);
+    expect(find.byType(CardImage), findsNothing);
     expect(find.textContaining('그림 '), findsNothing);
     expect(find.textContaining('사진:'), findsNothing);
   });
