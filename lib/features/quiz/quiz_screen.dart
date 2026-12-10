@@ -175,19 +175,16 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             top: 0,
             child: Align(
               alignment: Alignment.bottomCenter,
-              // 해설 상자는 광고 영역에 붙지 않게 아래로 띄우고 모서리를 모두 둥글게 합니다.
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
-                child: _Explanation(
-                  // 문제를 풀 때마다 광고를 새로 불러옵니다.
-                  key: ValueKey('explanation-$index'),
-                  question: question,
-                  correct: quiz.correctAt(index),
-                  nextLabel: index == quiz.questions.length - 1
-                      ? '결과 보기'
-                      : '다음 문제',
-                  onNext: _next,
-                ),
+              // 디자인 .sheet: left/right/bottom 0. 화면 폭 전체이고 여백이 없습니다.
+              child: _Explanation(
+                // 문제를 풀 때마다 광고를 새로 불러옵니다.
+                key: ValueKey('explanation-$index'),
+                question: question,
+                correct: quiz.correctAt(index),
+                nextLabel: index == quiz.questions.length - 1
+                    ? '결과 보기'
+                    : '다음 문제',
+                onNext: _next,
               ),
             ),
           ),
@@ -335,11 +332,22 @@ class _Explanation extends StatelessWidget {
       curve: Curves.easeOut,
       builder: (context, t, child) =>
           FractionalTranslation(translation: Offset(0, t), child: child),
-      child: Material(
-        color: AppColors.card,
-        elevation: 12,
-        shadowColor: const Color(0x6612343B),
-        borderRadius: BorderRadius.circular(AppDimens.sheetRadius),
+      // 캔버스 .sheet: 흰 바탕, 위 모서리 8, 위 1px 선, 위로 퍼지는 그림자.
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppDimens.sheetRadius),
+          ),
+          border: Border(top: BorderSide(color: AppColors.barLine)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x3812343B),
+              offset: Offset(0, -10),
+              blurRadius: 30,
+            ),
+          ],
+        ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -387,11 +395,17 @@ class _Explanation extends StatelessWidget {
               const SizedBox(height: 10),
               const Divider(),
               const SizedBox(height: 10),
-              Text(
-                question.explanation,
-                style: ts(12.5, color: AppColors.bodyText, height: 1.7),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Text(
+                  question.explanation,
+                  style: ts(12.5, color: AppColors.bodyText, height: 1.7),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   if (question.cardId != null)
@@ -403,12 +417,16 @@ class _Explanation extends StatelessWidget {
                           children: [
                             Text(
                               '출처 카드 보기',
-                              style: ts(12, color: AppColors.secondary),
+                              style: ts(
+                                12,
+                                weight: FontWeight.w700,
+                                color: AppColors.mintDark,
+                              ),
                             ),
                             const AppIcon(
                               AppIcons.right,
                               size: 14,
-                              color: AppColors.secondary,
+                              color: AppColors.mintDark,
                             ),
                           ],
                         ),
@@ -422,7 +440,7 @@ class _Explanation extends StatelessWidget {
                 ],
               ),
               // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에만 둡니다.
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               const AdSlot(
                 '광고 · 적응형 (가로 맞춤)',
                 note: '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
