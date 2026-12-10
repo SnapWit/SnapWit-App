@@ -459,7 +459,7 @@ class _GroupTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
@@ -485,7 +485,6 @@ class _GroupTile extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
               Text('카드 $count개', style: ts(11, color: AppColors.secondary)),
             ],
           ),
