@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -387,103 +389,176 @@ class _Explanation extends StatelessWidget {
           ],
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Container(
-                    height: 28,
-                    padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
-                    decoration: BoxDecoration(
-                      color: correct
-                          ? AppColors.correctBackground
-                          : AppColors.wrongBackground,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        AppIcon(
-                          correct ? AppIcons.check : AppIcons.x,
-                          size: 15,
-                          color: color,
+                        Container(
+                          height: 28,
+                          padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
+                          decoration: BoxDecoration(
+                            color: correct
+                                ? AppColors.correctBackground
+                                : AppColors.wrongBackground,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            children: [
+                              AppIcon(
+                                correct ? AppIcons.check : AppIcons.x,
+                                size: 15,
+                                color: color,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                correct ? '정답' : '오답',
+                                style: ts(
+                                  12.5,
+                                  weight: FontWeight.w700,
+                                  color: color,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          correct ? '정답' : '오답',
-                          style: ts(
-                            12.5,
-                            weight: FontWeight.w700,
-                            color: color,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '정답: ${question.answer}',
+                            style: ts(15, weight: FontWeight.w700),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '정답: ${question.answer}',
-                      style: ts(15, weight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  question.explanation,
-                  style: ts(12.5, color: AppColors.bodyText, height: 1.7),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  if (question.cardId != null)
-                    InkWell(
-                      onTap: () => openCard(context, question.cardId!),
-                      child: SizedBox(
-                        height: 36,
-                        child: Row(
-                          children: [
-                            Text(
-                              '출처 카드 보기',
-                              style: ts(
-                                12,
-                                weight: FontWeight.w700,
-                                color: AppColors.mintDark,
-                              ),
-                            ),
-                            const AppIcon(
-                              AppIcons.right,
-                              size: 14,
-                              color: AppColors.mintDark,
-                            ),
-                          ],
-                        ),
+                    const SizedBox(height: 10),
+                    const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        question.explanation,
+                        style: ts(12.5, color: AppColors.bodyText, height: 1.7),
                       ),
                     ),
-                  const Spacer(),
-                  SizedBox(
-                    width: 120,
-                    child: AppButton(nextLabel, height: 36, onPressed: onNext),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (question.cardId != null)
+                          InkWell(
+                            onTap: () => openCard(context, question.cardId!),
+                            child: SizedBox(
+                              height: 36,
+                              child: Row(
+                                children: [
+                                  Text(
+                                    '출처 카드 보기',
+                                    style: ts(
+                                      12,
+                                      weight: FontWeight.w700,
+                                      color: AppColors.mintDark,
+                                    ),
+                                  ),
+                                  const AppIcon(
+                                    AppIcons.right,
+                                    size: 14,
+                                    color: AppColors.mintDark,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        const Spacer(),
+                        SizedBox(
+                          width: 120,
+                          child: AppButton(
+                            nextLabel,
+                            height: 36,
+                            onPressed: onNext,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에만 둡니다.
+              // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에, 시트 좌우·아래 끝까지 꽉 차게 둡니다.
               const SizedBox(height: 16),
-              const AdSlot(
-                '광고 · 적응형 (가로 맞춤)',
-                note: '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
-                height: 140,
-              ),
+              const _SheetAd(),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// 해설 시트 아래 적응형 광고: 화면 전체 폭 × 140, 위쪽에만 점선, 줄무늬 바탕.
+class _SheetAd extends StatelessWidget {
+  const _SheetAd();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _SheetAdPainter(),
+      child: SizedBox(
+        height: 140,
+        width: double.infinity,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '광고 · 적응형 (가로 맞춤)',
+              style: ts(
+                12,
+                weight: FontWeight.w700,
+                color: AppColors.secondary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
+              style: ts(12, color: AppColors.secondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetAdPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 캔버스: repeating-linear-gradient(135deg, #F7F9F9 0 10px, #F2F6F6 10px 20px)
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          const Offset(14.142, 14.142),
+          const [
+            Color(0xFFF7F9F9),
+            Color(0xFFF7F9F9),
+            Color(0xFFF2F6F6),
+            Color(0xFFF2F6F6),
+          ],
+          const [0, 0.5, 0.5, 1],
+          TileMode.repeated,
+        ),
+    );
+    final line = Paint()
+      ..color = const Color(0xFF9AA9AE)
+      ..strokeWidth = 0.67;
+    for (var x = 0.0; x < size.width; x += 8) {
+      canvas.drawLine(Offset(x, 0.33), Offset(x + 4, 0.33), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
