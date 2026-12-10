@@ -432,12 +432,8 @@ class _Explanation extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               const Divider(),
-              const SizedBox(height: 10),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
+                padding: const EdgeInsets.only(top: 10),
                 child: Text(
                   question.explanation,
                   style: ts(12.5, color: AppColors.bodyText, height: 1.7),
@@ -478,7 +474,7 @@ class _Explanation extends StatelessWidget {
                 ],
               ),
               // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에만 둡니다.
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               const AdSlot(
                 '광고 · 적응형 (가로 맞춤)',
                 note: '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',

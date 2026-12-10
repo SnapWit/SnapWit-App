@@ -160,22 +160,48 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
                 for (final (i, t) in recent.indexed) ...[
                   if (i > 0) const Divider(),
-                  ListRow(
-                    title: t,
-                    leading: const AppIcon(
-                      AppIcons.clock,
-                      size: 18,
-                      color: AppColors.secondary,
-                    ),
+                  InkWell(
                     onTap: () => _search(t),
-                    trailing: IconButton(
-                      tooltip: '$t 삭제',
-                      onPressed: () =>
-                          ref.read(recentSearchProvider.notifier).remove(t),
-                      icon: const AppIcon(
-                        AppIcons.x,
-                        size: 16,
-                        color: AppColors.secondary,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      child: Row(
+                        children: [
+                          const AppIcon(
+                            AppIcons.clock,
+                            size: 18,
+                            color: AppColors.secondary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Text(
+                                t,
+                                style: ts(13.5, weight: FontWeight.w500),
+                              ),
+                            ),
+                          ),
+                          // 지우기 버튼은 캔버스 기준 32×32입니다.
+                          SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: IconButton(
+                              tooltip: '$t 삭제',
+                              padding: EdgeInsets.zero,
+                              onPressed: () => ref
+                                  .read(recentSearchProvider.notifier)
+                                  .remove(t),
+                              icon: const AppIcon(
+                                AppIcons.x,
+                                size: 16,
+                                color: AppColors.secondary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
