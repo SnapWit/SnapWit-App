@@ -1,6 +1,7 @@
 abstract final class Routes {
   static const home = '/';
   static const shorts = '/shorts';
+  static const quiz = '/quiz';
   static const history = '/history';
   static const settings = '/settings';
 
@@ -16,7 +17,6 @@ abstract final class Routes {
 
   // 탭 막대 위에 덮이는 화면
   static const search = '/search';
-  static const quiz = '/quiz';
   static const interests = '/interests';
   static const sourceSettings = '/sources';
 

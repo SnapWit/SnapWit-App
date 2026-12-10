@@ -129,7 +129,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   images: card.images,
                 ),
                 const SizedBox(height: 4),
-                const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 56),
+                const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 150),
                 const SizedBox(height: 22),
                 // 목록에서 받은 카드에는 출처가 없어, 상세가 오기 전에는 개수를 세지 않습니다.
                 Text(
@@ -170,40 +170,47 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
         ],
       ),
       bottomNavigationBar: BottomBar(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _Action(
-              label: '좋아요',
-              icon: liked ? AppIcons.heartF : AppIcons.heart,
-              colors: liked
-                  ? (
-                      AppColors.likeBackground,
-                      AppColors.like,
-                      AppColors.likeText,
-                    )
-                  : null,
-              onTap: () => toggleLike(context, ref, card.id),
+            Row(
+              children: [
+                _Action(
+                  label: '좋아요',
+                  icon: liked ? AppIcons.heartF : AppIcons.heart,
+                  colors: liked
+                      ? (
+                          AppColors.likeBackground,
+                          AppColors.like,
+                          AppColors.likeText,
+                        )
+                      : null,
+                  onTap: () => toggleLike(context, ref, card.id),
+                ),
+                const SizedBox(width: 8),
+                _Action(
+                  label: '북마크',
+                  icon: saved ? AppIcons.bmF : AppIcons.bm,
+                  colors: saved
+                      ? (
+                          AppColors.bookmarkBackground,
+                          AppColors.bookmark,
+                          AppColors.bookmarkText,
+                        )
+                      : null,
+                  onTap: () => bookmark(context, ref, card.id),
+                ),
+                const SizedBox(width: 8),
+                _Action(
+                  label: '공유',
+                  icon: AppIcons.share,
+                  onTap: () => shareCard(card),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            _Action(
-              label: '북마크',
-              icon: saved ? AppIcons.bmF : AppIcons.bm,
-              colors: saved
-                  ? (
-                      AppColors.bookmarkBackground,
-                      AppColors.bookmark,
-                      AppColors.bookmarkText,
-                    )
-                  : null,
-              onTap: () => bookmark(context, ref, card.id),
-            ),
-            const SizedBox(width: 8),
-            _Action(
-              label: '공유',
-              icon: AppIcons.share,
-              onTap: () => shareCard(card),
-            ),
+            const SizedBox(height: 8),
+            const AdSlot.small(),
           ],
         ),
       ),

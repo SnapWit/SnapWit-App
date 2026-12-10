@@ -619,6 +619,13 @@ class AdSlot extends StatelessWidget {
       maxWidth = 338,
       note = null;
 
+  /// 카드 상세 맨 아래에 고정되는 작은 배너 320×50.
+  const AdSlot.small({super.key})
+    : label = '광고 · 작은 배너 320×50',
+      height = 56,
+      maxWidth = 338,
+      note = null;
+
   final String label;
   final String? note;
   final double height;

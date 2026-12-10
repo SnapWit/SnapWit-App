@@ -5,17 +5,18 @@ import 'package:go_router/go_router.dart';
 import '../shared/widgets.dart';
 import '../state/api_providers.dart';
 
-/// 하단 탭 4개를 가진 앱의 바깥 틀.
+/// 하단 탭 5개를 가진 앱의 바깥 틀.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
-  static const _shortsTab = 1;
+  static const _shortsTab = 0;
 
   static const _tabs = [
-    ('홈', AppIcons.home, AppIcons.homeF),
     ('숏츠', AppIcons.cards, AppIcons.cardsF),
+    ('퀴즈', AppIcons.question, AppIcons.questionF),
+    ('홈', AppIcons.home, AppIcons.homeF),
     ('기록', AppIcons.clock, AppIcons.clockF),
     ('설정', AppIcons.gear, AppIcons.gearF),
   ];

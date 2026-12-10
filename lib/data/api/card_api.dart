@@ -46,34 +46,33 @@ class CardApi {
     List<int> categories = const [],
     int limit = 20,
   }) async {
-    final json =
-        await _api.get(
-              '/cards',
-              query: {'categories': categories, 'limit': limit},
-            )
-            as Map<String, dynamic>;
+    final json = await _api.get(
+      '/cards',
+      query: {'categories': categories, 'limit': limit},
+    ) as Map<String, dynamic>;
     return _cards(json['items'] as List);
   }
 
-  Future<List<TriviaCard>> trending({int limit = 10}) async =>
-      _cards(await _api.get('/cards/trending', query: {'limit': limit}) as List);
+  Future<List<TriviaCard>> trending({int limit = 10}) async => _cards(
+    await _api.get('/cards/trending', query: {'limit': limit}) as List,
+  );
 
   /// [period]는 week, month, all.
   Future<List<TriviaCard>> topLiked(String period, {int limit = 10}) async =>
       _cards(
         await _api.get(
-              '/cards/top-liked',
-              query: {'period': period, 'limit': limit},
-            )
-            as List,
+          '/cards/top-liked',
+          query: {'period': period, 'limit': limit},
+        ) as List,
       );
 
   Future<List<TriviaCard>> search(String q, {int limit = 30}) async => _cards(
     await _api.get('/cards/search', query: {'q': q, 'limit': limit}) as List,
   );
 
-  Future<List<TriviaCard>> related(String id, {int limit = 10}) async =>
-      _cards(await _api.get('/cards/$id/related', query: {'limit': limit}) as List);
+  Future<List<TriviaCard>> related(String id, {int limit = 10}) async => _cards(
+    await _api.get('/cards/$id/related', query: {'limit': limit}) as List,
+  );
 
   Future<TriviaCard> detail(String id) async {
     final json = await _api.get('/cards/$id') as Map<String, dynamic>;

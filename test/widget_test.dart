@@ -67,10 +67,17 @@ Future<void> tapText(WidgetTester tester, String text) async {
 String titleOf(int i) => fakeCards[i]['title'] as String;
 
 void main() {
-  testWidgets('하단 탭 4개로 이동할 수 있다', (tester) async {
+  testWidgets('하단 탭 5개로 이동할 수 있다', (tester) async {
     await pumpApp(tester);
 
     expect(appBarTitle('SnapWit'), findsOneWidget);
+    // 순서는 숏츠, 퀴즈, 홈, 기록, 설정이고 홈이 가운데에 있다.
+    final labels = [
+      for (final l in ['숏츠', '퀴즈', '홈', '기록', '설정'])
+        tester.getCenter(tab(l)).dx,
+    ];
+    expect(labels, orderedEquals([...labels]..sort()));
+    expect(tester.getCenter(tab('홈')).dx, closeTo(195, 1));
     await tester.tap(tab('숏츠'));
     await tester.pumpAndSettle();
     // 이웃 카드가 양옆에 보여서 '상세 보기'는 여러 개일 수 있습니다.
@@ -157,11 +164,14 @@ void main() {
   });
 
   for (final size in const [Size(390, 844), Size(360, 640)]) {
-    testWidgets('퀴즈 해설 상자는 광고 영역과 떨어져 있고 넘치지 않는다 $size', (tester) async {
+    testWidgets('퀴즈는 탭 안에서 열리고, 광고는 해설 맨 아래에만 있다 $size', (tester) async {
       final container = await pumpApp(tester, size: size);
       container.read(solvedProvider.notifier).clear();
-      container.read(routerProvider).push(Routes.quiz);
+      await tester.tap(tab('퀴즈'));
       await tester.pumpAndSettle();
+      // 문제 화면: 하단 탭이 보이고 광고는 없다.
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.textContaining('광고 · 적응형'), findsNothing);
       final q = dailyQuestions.first;
       if (q.isOx) {
         await tapText(tester, q.answer);
@@ -170,10 +180,15 @@ void main() {
         await tester.pumpAndSettle();
         await tapText(tester, '정답 확인');
       }
-      final panel = tester.getRect(find.text('다음 문제')).bottom;
-      final ad = tester.getRect(find.textContaining('광고 · 적응형')).top;
-      // 해설 상자의 맨 아래(버튼 아래 여백 16 포함)와 광고 상자 위 사이에 공간이 있어야 합니다.
-      expect(ad - panel, greaterThanOrEqualTo(32));
+      // 해설 화면: 탭이 보이고, "다음 문제" 줄 아래에 높이 140 광고가 있다.
+      expect(find.byType(NavigationBar), findsOneWidget);
+      final next = tester.getRect(find.text('다음 문제')).bottom;
+      final ad = find.ancestor(
+        of: find.textContaining('광고 · 적응형'),
+        matching: find.byType(SizedBox),
+      );
+      expect(tester.getRect(ad.first).height, 140);
+      expect(tester.getRect(ad.first).top, greaterThan(next));
       expect(tester.takeException(), isNull);
     });
   }
@@ -728,5 +743,46 @@ void main() {
         if (slides[i] == null) i,
     ];
     expect(ads, [2, 12, 22, 32]);
+  });
+
+  testWidgets('홈: 오늘의 퀴즈가 없고, 화제는 포스터 카드, 좋아요는 3개씩 넘긴다', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('오늘의 퀴즈'), findsNothing);
+    expect(find.textContaining(RegExp(r'오늘 .+ 조회')), findsWidgets);
+    final pager = find.byType(PageView);
+    expect(pager, findsOneWidget);
+    // 1~3위가 첫 페이지, 4위 이후는 다음 페이지에 있다.
+    expect(find.text('1'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('카드 상세와 검색에 고정 배너가 있다', (tester) async {
+    final container = await pumpApp(tester);
+    final router = container.read(routerProvider);
+    router.push(Routes.card('card-1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('작은 배너 320×50'), findsOneWidget);
+    expect(find.textContaining('네이티브'), findsOneWidget);
+    router.go(Routes.search);
+    await tester.pumpAndSettle();
+    final banner = find.textContaining('큰 배너 320×100');
+    expect(banner, findsOneWidget);
+    expect(
+      tester.view.physicalSize.height - tester.getRect(banner).bottom,
+      greaterThanOrEqualTo(20),
+    );
+  });
+
+  testWidgets('숏츠 광고 카드에는 접기·좋아요·북마크·공유 버튼이 없다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('5초 후 건너뛰기'), findsOneWidget);
+    expect(find.bySemanticsLabel('버튼 접기'), findsNothing);
+    expect(find.bySemanticsLabel('좋아요'), findsNothing);
   });
 }
