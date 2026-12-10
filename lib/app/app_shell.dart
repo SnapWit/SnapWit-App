@@ -54,33 +54,28 @@ class AppShell extends ConsumerWidget {
         decoration: const BoxDecoration(
           color: AppColors.card,
           border: Border(top: BorderSide(color: AppColors.barLine)),
-          boxShadow: AppShadows.bar,
+          boxShadow: AppShadows.tabBar,
         ),
-        child: Padding(
-          // 경계선이 탭 배경에 가려지지 않게 1만큼 비웁니다.
-          padding: const EdgeInsets.only(top: 1),
-          child: NavigationBar(
-            selectedIndex: shell.currentIndex,
-            // 현재 탭을 다시 누르면 그 탭의 첫 화면으로 돌아갑니다.
-            onDestinationSelected: (index) {
-              // 다른 탭에서 숏츠 탭으로 들어올 때마다 순서를 새로 섞습니다.
-              if (index == _shortsTab && shell.currentIndex != _shortsTab) {
-                ref.read(shortsShuffleProvider.notifier).reshuffle();
-              }
-              shell.goBranch(
-                index,
-                initialLocation: index == shell.currentIndex,
-              );
-            },
-            destinations: [
-              for (final (label, icon, selected) in _tabs)
-                NavigationDestination(
-                  icon: icon,
-                  selectedIcon: selected,
-                  label: label,
-                ),
-            ],
-          ),
+        // 위 테두리 1px + 버튼 55 = 총 높이 56.
+        child: NavigationBar(
+          height: AppDimens.bottomNavHeight - 1,
+          selectedIndex: shell.currentIndex,
+          // 현재 탭을 다시 누르면 그 탭의 첫 화면으로 돌아갑니다.
+          onDestinationSelected: (index) {
+            // 다른 탭에서 숏츠 탭으로 들어올 때마다 순서를 새로 섞습니다.
+            if (index == _shortsTab && shell.currentIndex != _shortsTab) {
+              ref.read(shortsShuffleProvider.notifier).reshuffle();
+            }
+            shell.goBranch(index, initialLocation: index == shell.currentIndex);
+          },
+          destinations: [
+            for (final (label, icon, selected) in _tabs)
+              NavigationDestination(
+                icon: icon,
+                selectedIcon: selected,
+                label: label,
+              ),
+          ],
         ),
       ),
     );

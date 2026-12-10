@@ -8,10 +8,38 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x1212343B), offset: Offset(0, 4), blurRadius: 14),
   ];
 
-  /// 칸을 이어 붙인 목록(내 관심 분야): 아래 그림자가 조금 더 진합니다.
-  static const tileList = [
+  /// 높이 1, 아래 그림자가 조금 더 진한 카드: 3줄 요약, 좋아요 많은 카드 순위 카드.
+  static const cardStrong = [
     BoxShadow(color: Color(0x1412343B), offset: Offset(0, 1), blurRadius: 2),
     BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 4), blurRadius: 14),
+  ];
+
+  /// 칸을 이어 붙인 목록(내 관심 분야): 위 1px 선 + 아래 두 겹.
+  static const tileList = [
+    BoxShadow(color: Color(0xFFE3EAEC), offset: Offset(0, -1)),
+    BoxShadow(color: Color(0x1A12343B), offset: Offset(0, 2), blurRadius: 3),
+    BoxShadow(
+      color: Color(0x2412343B),
+      offset: Offset(0, 6),
+      blurRadius: 12,
+      spreadRadius: -2,
+    ),
+  ];
+
+  /// 상단 앱바의 연속 일수 칩, 숏츠 검색창·출처 필.
+  static const softChip = [
+    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 1), blurRadius: 3),
+  ];
+
+  /// 지금 화제 포스터 카드(테두리 없음).
+  static const poster = [
+    BoxShadow(color: Color(0x4712343B), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(
+      color: Color(0x4D12343B),
+      offset: Offset(0, 6),
+      blurRadius: 12,
+      spreadRadius: -2,
+    ),
   ];
 
   /// 칩, 알약 버튼, 검색창
@@ -68,6 +96,11 @@ abstract final class AppShadows {
   /// 높이 2: 상단 앱바, 하단 탭
   static const bar = [
     BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 2), blurRadius: 8),
+  ];
+
+  /// 하단 탭: 위로 퍼지는 그림자(0 -2 8, 12%).
+  static const tabBar = [
+    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, -2), blurRadius: 8),
   ];
 
   /// 높이 3: 옵션 메뉴, 바텀시트

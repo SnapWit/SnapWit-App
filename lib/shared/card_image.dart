@@ -77,6 +77,7 @@ class CardImageCredit extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(vertical: 4),
     this.color = AppColors.mintDark,
     this.camera = false,
+    this.weight = FontWeight.w800,
   });
 
   final ImageCredit credit;
@@ -85,6 +86,7 @@ class CardImageCredit extends StatelessWidget {
 
   /// 카메라 아이콘을 앞에 붙입니다(대표 사진 아래 줄).
   final bool camera;
+  final FontWeight weight;
 
   /// 대표 사진 아래 링크의 회색.
   static const heroColor = Color(0xFF7A8C92);
@@ -114,7 +116,7 @@ class CardImageCredit extends StatelessWidget {
                 web ? '$text ↗' : text,
                 style: ts(
                   10.5,
-                  weight: FontWeight.w800,
+                  weight: weight,
                   color: color,
                   decoration: web ? TextDecoration.underline : null,
                 ),

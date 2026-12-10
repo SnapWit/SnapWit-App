@@ -133,9 +133,9 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 150),
                 const SizedBox(height: 22),
                 // 목록에서 받은 카드에는 출처가 없어, 상세가 오기 전에는 개수를 세지 않습니다.
-                Text(
+                _SectionTitle(
                   detail.hasValue ? '참고한 출처 ${card.sources.length}' : '참고한 출처',
-                  style: ts(15, weight: FontWeight.w700),
+                  label: detail.hasValue ? '글' : null,
                 ),
                 const SizedBox(height: 6),
                 if (!detail.hasValue)
@@ -148,9 +148,9 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                 for (final s in card.sources) _SourceRow(s),
                 if (card.photoCredits.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  Text(
-                    '사진 출처 ${card.photoCredits.length}',
-                    style: ts(15, weight: FontWeight.w700),
+                  _SectionTitle(
+                    '사진 출처',
+                    label: '사진 ${card.photoCredits.length}',
                   ),
                   const SizedBox(height: 6),
                   if (card.imageUrl != null && card.imageCredit != null)
@@ -215,6 +215,29 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 구역 제목(15/w900)과 오른쪽 옆의 작은 개수 라벨(12/#5E7179).
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.label});
+
+  final String title;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(title, style: ts(15, weight: FontWeight.w900)),
+        if (label != null) ...[
+          const SizedBox(width: 6),
+          Text(label!, style: ts(12, color: AppColors.secondary)),
+        ],
+      ],
     );
   }
 }
@@ -314,10 +337,10 @@ class _SourceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final required = source.tag == '필수';
-    TextStyle link(double size, FontWeight weight) => ts(
+    TextStyle link(double size, FontWeight weight, [Color? color]) => ts(
       size,
       weight: weight,
-      color: AppColors.mintDark,
+      color: color ?? AppColors.mintDark,
       decoration: TextDecoration.underline,
     );
     return InkWell(
@@ -368,7 +391,10 @@ class _SourceRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  Text(source.domain, style: link(11, FontWeight.w400)),
+                  Text(
+                    source.domain,
+                    style: link(11, FontWeight.w400, AppColors.secondary),
+                  ),
                 ],
               ),
             ),

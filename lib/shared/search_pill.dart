@@ -11,7 +11,13 @@ class SearchPill extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.onTap,
+    this.borderWidth = 1.5,
+    this.shadow = AppShadows.chip,
   });
+
+  /// 테두리 두께와 그림자. 숏츠 상단 바에서는 1px + 부드러운 그림자를 씁니다.
+  final double borderWidth;
+  final List<BoxShadow> shadow;
 
   final TextEditingController? controller;
   final bool autofocus;
@@ -29,8 +35,8 @@ class SearchPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.inputLine, width: 1.5),
-        boxShadow: AppShadows.chip,
+        border: Border.all(color: AppColors.inputLine, width: borderWidth),
+        boxShadow: shadow,
       ),
       child: Row(
         children: [

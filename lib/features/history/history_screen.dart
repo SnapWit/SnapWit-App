@@ -63,28 +63,55 @@ class HistoryScreen extends ConsumerWidget {
     final solved = ref.watch(solvedProvider);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(top: 12, bottom: 20),
+      padding: const EdgeInsets.only(top: 12, bottom: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Inset(
             child: CardBox(
-              child: ListRow(
-                title: '기록 일시정지',
-                subtitle: '켜면 본 정보와 푼 문제가 기록에 쌓이지 않아요',
-                trailing: ToggleSwitch(
-                  label: '기록 일시정지',
-                  value: session.paused,
-                  onChanged: (v) => changePaused(context, ref, v),
-                ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  const AppIcon(AppIcons.clock, color: AppColors.secondary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '기록 일시정지',
+                          style: ts(13.5, weight: FontWeight.w500),
+                        ),
+                        Text(
+                          '켜면 본 정보와 푼 문제가 기록에 쌓이지 않아요',
+                          style: ts(11.5, color: AppColors.secondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // 스위치의 위아래 터치 여백은 카드 높이에 더하지 않습니다.
+                  SizedBox(
+                    width: 44,
+                    height: 26,
+                    child: OverflowBox(
+                      maxWidth: 44,
+                      maxHeight: 40,
+                      child: ToggleSwitch(
+                        label: '기록 일시정지',
+                        value: session.paused,
+                        onChanged: (v) => changePaused(context, ref, v),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppDimens.historyZoneGap),
           Inset(
             child: _StudyCard(viewed: viewed, solved: solved),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppDimens.historyZoneGap),
           const Inset(child: AdSlot.banner()),
           const SizedBox(height: AppDimens.historyZoneGap),
           Inset(
@@ -200,55 +227,99 @@ class _StudyCard extends StatelessWidget {
         ? '-'
         : '${(correct * 100 / weekSolved.length).round()}%';
     const names = ['월', '화', '수', '목', '금', '토', '일'];
+    const line = Color(0xFFE3EAEC);
     return CardBox(
       radius: 14,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.all(14),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
+              Text('학습 기록', style: ts(14, weight: FontWeight.w900)),
+              const Spacer(),
               const AppIcon(
                 AppIcons.flameF,
-                size: 22,
-                color: Color(0xFFFF7A3D),
+                size: 16,
+                color: AppColors.bookmark,
               ),
-              const SizedBox(width: 6),
-              Text('$streak일 연속', style: ts(16, weight: FontWeight.w800)),
-              const Spacer(),
-              Text('학습 기록', style: ts(11, color: AppColors.secondary)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 0; i < 7; i++)
-                Column(
-                  children: [
-                    Text(names[i], style: ts(10, color: AppColors.secondary)),
-                    const SizedBox(height: 4),
-                    Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: active.contains(monday.add(Duration(days: i)))
-                            ? AppColors.mint
-                            : AppColors.soft,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 3),
+              Text(
+                '연속 $streak일',
+                style: ts(
+                  12,
+                  weight: FontWeight.w700,
+                  color: AppColors.bookmark,
                 ),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _Stat('본 카드', '$weekViewed'),
-              _Stat('푼 문제', '${weekSolved.length}'),
-              _Stat('정답률', rate),
-            ],
+          const SizedBox(height: 14),
+          Padding(
+            // 오늘 표시의 바깥 링(4)이 카드 안쪽 여백 안에 들어오게 합니다.
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Column(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: active.contains(monday.add(Duration(days: i)))
+                              ? AppColors.mint
+                              : AppColors.soft,
+                          // 오늘: 흰 2px + 민트 4px 링.
+                          boxShadow: monday.add(Duration(days: i)) == today
+                              ? const [
+                                  BoxShadow(
+                                    color: AppColors.mint,
+                                    spreadRadius: 4,
+                                  ),
+                                  BoxShadow(
+                                    color: Colors.white,
+                                    spreadRadius: 2,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: active.contains(monday.add(Duration(days: i)))
+                            ? const AppIcon(
+                                AppIcons.check,
+                                size: 14,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        names[i],
+                        style: ts(10.5, color: AppColors.secondary),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: line),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  _Stat('이번 주 본 카드', '$weekViewed'),
+                  const VerticalDivider(width: 1, color: line),
+                  _Stat('푼 문제', '${weekSolved.length}'),
+                  const VerticalDivider(width: 1, color: line),
+                  _Stat('정답률', rate),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -266,7 +337,11 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
     child: Column(
       children: [
-        Text(value, style: ts(15, weight: FontWeight.w800)),
+        Text(
+          value,
+          style: ts(18, weight: FontWeight.w800, color: AppColors.mintDark),
+        ),
+        const SizedBox(height: 2),
         Text(label, style: ts(10.5, color: AppColors.secondary)),
       ],
     ),
@@ -285,57 +360,72 @@ class _ViewedCard extends StatelessWidget {
       width: 172,
       height: 212,
       onTap: () => openCard(context, card.id),
-      child: CardPhotoBackdrop(
-        card: card,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      keepAll(card.title),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 맨 위 가로 꽉 찬 사진 170×72. 사진이 없으면 회색 자리를 둡니다.
+          SizedBox(
+            height: 72,
+            child: card.imageUrl == null
+                ? const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFEEF3F3), Color(0xFFE3EAEC)],
+                      ),
+                    ),
+                    child: Center(
+                      child: AppIcon(
+                        AppIcons.cards,
+                        size: 24,
+                        color: AppColors.dashed,
+                      ),
+                    ),
+                  )
+                : CardImage(card, height: 72, borderRadius: BorderRadius.zero),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    keepAll(card.title),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(
+                      14,
+                      weight: FontWeight.w700,
+                      height: 1.4,
+                      spacing: -0.14,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: Text(
+                      keepAll(card.preview),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: ts(
-                        14,
-                        weight: FontWeight.w700,
-                        height: 1.4,
-                        spacing: -0.14,
+                      style: ts(11.5, color: AppColors.secondary, height: 1.55),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Pill(card.category),
+                      Text(
+                        agoLabel(entry.at),
+                        style: ts(10, color: AppColors.secondary),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: Text(
-                        keepAll(card.preview),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: ts(
-                          11.5,
-                          color: AppColors.secondary,
-                          height: 1.55,
-                        ),
-                      ),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Pill(card.category),
-                        Text(
-                          agoLabel(entry.at),
-                          style: ts(10, color: AppColors.secondary),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -365,38 +455,37 @@ class _GroupTile extends StatelessWidget {
           height: 88,
           color: liked ? AppColors.likeBackground : AppColors.card,
           borderColor: liked ? AppColors.likeLine : AppColors.line,
-          // 겹쳐 쌓인 모양.
-          shadow: const [
-            BoxShadow(color: AppColors.line, offset: Offset(4, 4)),
-            BoxShadow(color: Colors.white, offset: Offset(3, 3)),
-          ].reversed.toList(),
           onTap: () => context.push(Routes.group(id)),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              AppIcon(
-                liked ? AppIcons.heartF : AppIcons.bmF,
-                size: liked ? 17 : 20,
-                color: liked ? AppColors.like : AppColors.bookmark,
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
                 children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ts(
-                      13,
-                      weight: FontWeight.w700,
-                      color: liked ? AppColors.likeText : AppColors.ink,
+                  if (liked) ...[
+                    const AppIcon(
+                      AppIcons.heartF,
+                      size: 15,
+                      color: AppColors.like,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                        13,
+                        weight: FontWeight.w700,
+                        color: liked ? AppColors.likeText : AppColors.ink,
+                      ),
                     ),
                   ),
-                  Text('$count개', style: ts(11, color: AppColors.secondary)),
                 ],
               ),
+              Text('카드 $count개', style: ts(11, color: AppColors.secondary)),
             ],
           ),
         ),
@@ -488,7 +577,7 @@ class ResultPill extends StatelessWidget {
     final color = correct ? AppColors.correct : AppColors.wrong;
     return Container(
       height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.fromLTRB(6, 0, 8, 0),
       decoration: BoxDecoration(
         color: correct
             ? AppColors.correctBackground
@@ -500,13 +589,13 @@ class ResultPill extends StatelessWidget {
         children: [
           AppIcon(
             correct ? AppIcons.check : AppIcons.x,
-            size: 12,
+            size: 13,
             color: color,
           ),
           const SizedBox(width: 3),
           Text(
             correct ? '맞음' : '틀림',
-            style: ts(10.5, weight: FontWeight.w700, color: color),
+            style: ts(11, weight: FontWeight.w700, color: color),
           ),
         ],
       ),
