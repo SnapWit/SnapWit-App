@@ -573,10 +573,13 @@ class _AdCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   child: InkWell(
                     onTap: ready ? onSkip : null,
-                    child: SizedBox(
-                      width: 115,
+                    // 캔버스 .skip: 높이 34, 좌우 14, 글 길이만큼.
+                    child: Container(
                       height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
                       child: Center(
+                        widthFactor: 1,
                         child: Text(
                           ready ? '건너뛰기' : '$countdown초 후 건너뛰기',
                           style: ts(

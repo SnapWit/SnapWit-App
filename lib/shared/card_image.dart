@@ -155,8 +155,10 @@ class CardPhotoBackdrop extends StatelessWidget {
           child: IgnorePointer(
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
+              // 캔버스 .th: mask linear-gradient(to right, transparent 0, #000 70%)
               shaderCallback: (rect) => const LinearGradient(
-                colors: [Color(0x00000000), Color(0x99000000)],
+                colors: [Color(0x00000000), Color(0xFF000000)],
+                stops: [0, 0.7],
               ).createShader(rect),
               child: CardImage(card, borderRadius: BorderRadius.zero),
             ),
