@@ -102,6 +102,28 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
     );
   }
 
+  Future<void> _pickSheet(
+    List<SourceSite> candidates,
+    SourceZone zone,
+    String label,
+  ) async {
+    final picked = await showModalBottomSheet<Set<String>>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      barrierColor: const Color(0x7312343B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      builder: (_) => _SourcePickSheet(label, candidates),
+    );
+    if (picked == null || !mounted) return;
+    final notifier = ref.read(sourcesProvider.notifier);
+    for (final domain in picked) {
+      notifier.assign(domain, zone);
+    }
+  }
+
   List<Widget> _zone(Sources sources, SourceZone zone, String label) {
     final inZone = sources.inZone(zone);
     final candidates = [
@@ -114,11 +136,10 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
           Expanded(
             child: Text(label, style: ts(14, weight: FontWeight.w700)),
           ),
-          MoreMenu(
-            actions: [
-              for (final s in candidates)
-                MenuAction(s.name, () => notifier.assign(s.domain, zone)),
-            ],
+          InkWell(
+            onTap: candidates.isEmpty
+                ? () => showToast(context, '담을 수 있는 사이트가 없어요')
+                : () => _pickSheet(candidates, zone, label),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text('+ 추가', style: ts(11.5, color: AppColors.secondary)),
@@ -198,4 +219,149 @@ class _RowButton extends StatelessWidget {
       icon: AppIcon(icon, size: 18, color: AppColors.secondary),
     ),
   );
+}
+
+/// 캔버스 시트: 위 모서리 14, 안쪽 8/16/20, 간격 10, 그립 36×4, 제목 15 w900.
+class _SourcePickSheet extends StatefulWidget {
+  const _SourcePickSheet(this.label, this.candidates);
+
+  final String label;
+  final List<SourceSite> candidates;
+
+  @override
+  State<_SourcePickSheet> createState() => _SourcePickSheetState();
+}
+
+class _SourcePickSheetState extends State<_SourcePickSheet> {
+  final _picked = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '${widget.label}에 담을 사이트',
+              style: ts(15, weight: FontWeight.w900),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              constraints: const BoxConstraints(maxHeight: 190),
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.line),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Material(
+                color: AppColors.card,
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: widget.candidates.length,
+                  separatorBuilder: (_, _) =>
+                      const Divider(height: 1, color: AppColors.line),
+                  itemBuilder: (_, i) {
+                    final site = widget.candidates[i];
+                    final on = _picked.contains(site.domain);
+                    return InkWell(
+                      onTap: () => setState(() {
+                        if (!_picked.remove(site.domain)) {
+                          _picked.add(site.domain);
+                        }
+                      }),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    site.name,
+                                    style: ts(13, weight: FontWeight.w500),
+                                  ),
+                                  Text(
+                                    site.domain,
+                                    style: ts(10, color: AppColors.secondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: on ? AppColors.mint : AppColors.card,
+                                border: Border.all(
+                                  color: on
+                                      ? AppColors.mint
+                                      : const Color(0xFFB9C7C9),
+                                  width: 1.5,
+                                ),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: on
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 14,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    '취소',
+                    kind: ButtonKind.outline,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppButton(
+                    _picked.isEmpty ? '추가' : '추가 (${_picked.length})',
+                    onPressed: _picked.isEmpty
+                        ? null
+                        : () => Navigator.pop(context, _picked),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
