@@ -222,6 +222,65 @@ void main() {
     expect(find.text(keepAll('에펠탑은 여름에 조금 더 높아져요')), findsOneWidget);
   });
 
+  group('숏츠 스냅과 광고 가리기', () {
+    double pageWidth(WidgetTester tester) {
+      final controller = tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!;
+      return tester.getSize(find.byType(PageView)).width *
+          controller.viewportFraction;
+    }
+
+    testWidgets('일정 비율 넘기면 손을 떼도 다음 카드로 넘어가고, 못 미치면 돌아온다', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      final controller = tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!;
+      final start = controller.page!.round();
+      final w = pageWidth(tester);
+
+      // 15%만 넘기면 원래 카드로 돌아옵니다.
+      await tester.drag(find.byType(PageView), Offset(-w * 0.15, 0));
+      await tester.pumpAndSettle();
+      expect(controller.page, start.toDouble());
+
+      // 35%를 넘기면 다음 카드로 자동으로 넘어갑니다.
+      await tester.drag(find.byType(PageView), Offset(-w * 0.35, 0));
+      await tester.pumpAndSettle();
+      expect(controller.page, (start + 1).toDouble());
+
+      // 반대쪽도 같습니다.
+      await tester.drag(find.byType(PageView), Offset(w * 0.35, 0));
+      await tester.pumpAndSettle();
+      expect(controller.page, start.toDouble());
+    });
+
+    testWidgets('넘기는 도중 옆으로 보이는 광고는 가려지고 자리를 잡아야 보인다', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+
+      // 다음 장이 광고인 카드에서 반쯤 넘기는 중.
+      final w = pageWidth(tester);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(PageView)),
+      );
+      await gesture.moveBy(Offset(-w * 0.2, 0));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('ad-peek-mask')), findsOneWidget);
+      expect(find.textContaining('대형 자유형 배너'), findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      // 못 미쳐 돌아오면 광고는 보지 않은 것이고 대기도 시작되지 않습니다.
+      expect(find.text('5초 후 건너뛰기'), findsNothing);
+    });
+  });
+
   testWidgets('숏츠 검색창은 카드를 넘겨도 계속 보이고 누르면 검색 화면이 열린다', (tester) async {
     await pumpApp(tester);
     await tester.tap(tab('숏츠'));
