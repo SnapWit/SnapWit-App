@@ -92,7 +92,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onRefresh: _refresh,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(top: 10, bottom: 20),
+                padding: const EdgeInsets.only(top: 12, bottom: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -102,7 +102,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                       cards: recommended,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppDimens.sectionGap),
                     const Inset(child: _QuizCard()),
                     const SizedBox(height: 10),
                     const Inset(child: AdSlot.banner()),
@@ -120,7 +120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         for (final c in hot.take(8)) dim(c, _WideCard(c)),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppDimens.sectionGap),
                     Inset(
                       child: Row(
                         children: [
@@ -183,7 +183,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         for (final c in fresh.take(8)) dim(c, _NewCard(c)),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppDimens.sectionGap),
                     Inset(
                       child: SectionHeader(
                         '내 관심 분야',
@@ -191,12 +191,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onAction: () => context.push(Routes.interests),
                       ),
                     ),
-                    Inset(
-                      child: _InterestList([
-                        for (final c in picks.interests)
-                          dim(c, _InterestTile(c)),
-                      ]),
-                    ),
+                    // 화면 양끝까지 닿는 전폭 타일.
+                    _InterestList([
+                      for (final c in picks.interests) dim(c, _InterestTile(c)),
+                    ]),
                   ],
                 ),
               ),
@@ -392,45 +390,62 @@ class _WideCard extends StatelessWidget {
     return CardBox(
       width: 232,
       onTap: () => openCard(context, card.id),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Stack(
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                keepAll(card.title),
-                style: ts(
-                  15,
-                  weight: FontWeight.w800,
-                  height: 1.4,
-                  spacing: -0.15,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                keepAll(card.oneLine),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: ts(12.5, color: AppColors.secondary, height: 1.55),
-              ),
-            ],
+          // 왼쪽의 4px 민트 띠.
+          const Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 4,
+            child: ColoredBox(color: AppColors.mint),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (final category in card.categories) ...[
-                  Pill(category, size: 9.5),
-                  const SizedBox(width: 6),
-                ],
-                const Spacer(),
                 Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [Stat.views(card.views), Stat.likes(card.likes)],
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      keepAll(card.title),
+                      style: ts(
+                        15,
+                        weight: FontWeight.w800,
+                        height: 1.4,
+                        spacing: -0.15,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      keepAll(card.oneLine),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(12.5, color: AppColors.secondary, height: 1.55),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (final category in card.categories) ...[
+                        Pill(category, size: 9.5),
+                        const SizedBox(width: 6),
+                      ],
+                      const Spacer(),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Stat.views(card.views),
+                          Stat.likes(card.likes),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -463,12 +478,12 @@ class _NewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label, style: ts(10, color: AppColors.secondary)),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
                   keepAll(card.title),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: ts(13, weight: FontWeight.w700, height: 1.4),
+                  style: ts(13, weight: FontWeight.w700, height: 1.45),
                 ),
               ],
             ),
@@ -490,11 +505,9 @@ class _InterestList extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: AppShadows.card,
+        boxShadow: AppShadows.tileList,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+      child: ClipRect(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -519,7 +532,7 @@ class _InterestTile extends StatelessWidget {
     return InkWell(
       onTap: () => openCard(context, card.id),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

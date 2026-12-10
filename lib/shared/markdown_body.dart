@@ -85,7 +85,7 @@ abstract final class _Style {
   // 숏츠(compact)는 본문 15, 소제목 16으로 조금 작게 씁니다.
   static TextStyle paragraph(bool compact) => compact
       ? ts(15, color: AppColors.bodyText, height: 1.75, spacing: -0.15)
-      : ts(16, color: AppColors.bodyText, height: 1.75, spacing: -0.16);
+      : ts(16, color: const Color(0xFF243B41), height: 1.75, spacing: -0.16);
 
   static TextStyle lead() =>
       ts(19, weight: FontWeight.w800, height: 1.55, spacing: -0.38);
@@ -173,7 +173,9 @@ class MarkdownBody extends StatelessWidget {
       case BodyBlockKind.paragraph:
       case BodyBlockKind.lead:
         return Padding(
-          padding: EdgeInsets.only(bottom: gap),
+          padding: EdgeInsets.only(
+            bottom: block.kind == BodyBlockKind.lead && !compact ? 18 : gap,
+          ),
           child: rich(
             block.kind == BodyBlockKind.lead
                 ? _Style.lead()
@@ -184,7 +186,7 @@ class MarkdownBody extends StatelessWidget {
         return Container(
           // 소제목은 위 20(숏츠) / 8(상세), 아래 10(숏츠) / 8(상세).
           margin: EdgeInsets.only(
-            top: compact ? 20 : 8,
+            top: compact ? 20 : 24,
             bottom: compact ? 10 : 8,
           ),
           padding: const EdgeInsets.only(left: 10),
@@ -195,7 +197,7 @@ class MarkdownBody extends StatelessWidget {
         );
       case BodyBlockKind.callout:
         return Container(
-          margin: EdgeInsets.only(bottom: gap),
+          margin: EdgeInsets.only(top: compact ? 0 : 4, bottom: gap),
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 10 : 14,
             vertical: compact ? 7 : 12,
@@ -267,13 +269,13 @@ class _InlineImage extends ConsumerWidget {
           ),
           if (caption.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 7),
               child: Text(
                 caption,
                 style: ts(
                   _ImageStyle.captionSize,
                   color: _ImageStyle.captionColor,
-                  height: 1.4,
+                  height: 1.5,
                 ),
               ),
             ),

@@ -16,12 +16,12 @@ class GuestRecord extends ConsumerWidget {
         child: Column(
           children: [
             const CircleAvatar(
-              radius: 26,
-              backgroundColor: AppColors.soft,
+              radius: 36,
+              backgroundColor: AppColors.mintBackground,
               child: AppIcon(
-                AppIcons.lock,
-                size: 24,
-                color: AppColors.disabled,
+                AppIcons.clock,
+                size: 32,
+                color: AppColors.mintDark,
               ),
             ),
             const SizedBox(height: 12),

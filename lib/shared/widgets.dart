@@ -866,7 +866,11 @@ void showToast(BuildContext context, String message) {
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(message, style: ts(12.5, color: Colors.white)),
+        content: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: ts(12, color: Colors.white),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );

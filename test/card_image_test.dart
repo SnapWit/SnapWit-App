@@ -34,7 +34,7 @@ void main() {
       Column(children: [CardImage(card), CardImageCredit(card.imageCredit!)]),
     );
     expect(find.text('그림 https://example.test/1.jpg'), findsOneWidget);
-    expect(find.text('사진: 홍길동 · CC BY 4.0'), findsOneWidget);
+    expect(find.text('사진: 홍길동 · CC BY 4.0 ↗'), findsOneWidget);
   });
 
   testWidgets('출처 표시는 있는 항목만 보여 준다', (tester) async {

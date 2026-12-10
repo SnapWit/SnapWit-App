@@ -8,21 +8,50 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x1212343B), offset: Offset(0, 4), blurRadius: 14),
   ];
 
+  /// 칸을 이어 붙인 목록(내 관심 분야): 아래 그림자가 조금 더 진합니다.
+  static const tileList = [
+    BoxShadow(color: Color(0x1412343B), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 4), blurRadius: 14),
+  ];
+
   /// 칩, 알약 버튼, 검색창
   static const chip = [
-    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 1), blurRadius: 3),
+    BoxShadow(color: Color(0x4712343B), offset: Offset(0, 1), blurRadius: 2),
+    BoxShadow(
+      color: Color(0x3812343B),
+      offset: Offset(0, 3),
+      blurRadius: 4,
+      spreadRadius: -1,
+    ),
   ];
 
   /// 검색의 분야 칩: 칩보다 조금 더 떠 있습니다.
-  static const chipRaised = [
-    BoxShadow(color: Color(0x2412343B), offset: Offset(0, 1), blurRadius: 3),
-    BoxShadow(color: Color(0x1F12343B), offset: Offset(0, 4), blurRadius: 10),
-  ];
+  static const chipRaised = chip;
 
   /// 퀴즈 O/X 카드
   static const choiceCard = [
-    BoxShadow(color: Color(0x3312343B), offset: Offset(0, 3), blurRadius: 6),
-    BoxShadow(color: Color(0x4D12343B), offset: Offset(0, 12), blurRadius: 26),
+    BoxShadow(color: Color(0x4212343B), offset: Offset(0, 2), blurRadius: 2),
+    BoxShadow(
+      color: Color(0x3812343B),
+      offset: Offset(0, 4),
+      blurRadius: 5,
+      spreadRadius: -1,
+    ),
+  ];
+
+  /// 퀴즈 O/X 카드: 카드 색을 따라가는 같은 모양의 두 겹 그림자.
+  static List<BoxShadow> choiceTinted(Color color) => [
+    BoxShadow(
+      color: color.withValues(alpha: 0.26),
+      offset: const Offset(0, 2),
+      blurRadius: 2,
+    ),
+    BoxShadow(
+      color: color.withValues(alpha: 0.22),
+      offset: const Offset(0, 4),
+      blurRadius: 5,
+      spreadRadius: -1,
+    ),
   ];
 
   /// 숏츠 카드

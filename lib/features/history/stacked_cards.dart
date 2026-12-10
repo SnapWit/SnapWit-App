@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
+import '../../shared/card_image.dart';
 import '../../shared/widgets.dart';
 
 const _overlap = 56.0;
@@ -76,37 +77,40 @@ class StackCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => openCard(context, card.id),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 12, 16, covered ? 70 : 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Pill(card.category),
-                    const Spacer(),
-                    if (time != null)
-                      Text(time!, style: ts(10, color: AppColors.secondary)),
-                    const SizedBox(width: 2),
-                    MoreMenu(actions: actions, size: 18),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  keepAll(card.title),
-                  style: ts(
-                    16,
-                    weight: FontWeight.w800,
-                    height: 1.35,
-                    spacing: -0.16,
+          child: CardPhotoBackdrop(
+            card: card,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, covered ? 70 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Pill(card.category),
+                      const Spacer(),
+                      if (time != null)
+                        Text(time!, style: ts(10, color: AppColors.secondary)),
+                      const SizedBox(width: 2),
+                      MoreMenu(actions: actions, size: 18),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  keepAll(card.preview),
-                  style: ts(12, color: AppColors.bodyText, height: 1.55),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    keepAll(card.title),
+                    style: ts(
+                      16,
+                      weight: FontWeight.w800,
+                      height: 1.35,
+                      spacing: -0.16,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    keepAll(card.preview),
+                    style: ts(12, color: AppColors.bodyText, height: 1.55),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

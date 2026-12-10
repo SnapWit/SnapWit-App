@@ -79,11 +79,11 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                   ),
                 for (final day in days.entries) ...[
                   DateHeader(day.key, day.value.length),
-                  Inset(
-                    child: ListCard(
-                      children: [for (final e in day.value) _row(e)],
+                  for (final e in day.value)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                      child: CardBox(radius: 14, child: _row(e)),
                     ),
-                  ),
                 ],
               ],
             ),
@@ -102,14 +102,15 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 52),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
               child: Row(
                 children: [
-                  SizedBox(width: 46, child: ResultMark(entry.correct)),
+                  ResultPill(entry.correct),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       entry.question.title,
-                      style: ts(13.5, weight: FontWeight.w500),
+                      style: ts(13.5, weight: FontWeight.w700),
                     ),
                   ),
                   AppIcon(
@@ -117,33 +118,22 @@ class _SolvedScreenState extends ConsumerState<SolvedScreen> {
                     size: 16,
                     color: AppColors.disabled,
                   ),
-                  const SizedBox(width: 4),
-                  MoreMenu(
-                    size: 18,
-                    actions: [
-                      MenuAction(
-                        '기록 삭제',
-                        () => _remove(entry),
-                        icon: AppIcons.trash,
-                        danger: true,
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
           ),
         ),
-        if (open) _SolvedDetail(entry),
+        if (open) _SolvedDetail(entry, onRemove: () => _remove(entry)),
       ],
     );
   }
 }
 
 class _SolvedDetail extends StatelessWidget {
-  const _SolvedDetail(this.entry);
+  const _SolvedDetail(this.entry, {required this.onRemove});
 
   final SolvedEntry entry;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +141,7 @@ class _SolvedDetail extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: const BoxDecoration(
-        color: AppColors.soft,
+        color: Color(0xFFF6FAFA),
         border: Border(top: BorderSide(color: AppColors.line)),
       ),
       child: Column(
@@ -187,21 +177,34 @@ class _SolvedDetail extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _Box('해설', q.explanation),
-          if (q.cardId != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => openCard(context, q.cardId!),
+          Row(
+            children: [
+              if (q.cardId != null)
+                TextButton(
+                  onPressed: () => openCard(context, q.cardId!),
+                  child: Text(
+                    '출처 카드 보기',
+                    style: ts(
+                      12,
+                      weight: FontWeight.w700,
+                      color: AppColors.mintDark,
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              TextButton(
+                onPressed: onRemove,
                 child: Text(
-                  '출처 카드 보기',
+                  '기록 삭제',
                   style: ts(
                     12,
                     weight: FontWeight.w700,
-                    color: AppColors.mintDark,
+                    color: AppColors.wrong,
                   ),
                 ),
               ),
-            ),
+            ],
+          ),
         ],
       ),
     );
