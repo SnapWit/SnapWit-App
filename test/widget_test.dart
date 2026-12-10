@@ -156,6 +156,28 @@ void main() {
     expect(science.cardIds, contains('card-2'));
   });
 
+  for (final size in const [Size(390, 844), Size(360, 640)]) {
+    testWidgets('퀴즈 해설 상자는 광고 영역과 떨어져 있고 넘치지 않는다 $size', (tester) async {
+      final container = await pumpApp(tester, size: size);
+      container.read(solvedProvider.notifier).clear();
+      container.read(routerProvider).push(Routes.quiz);
+      await tester.pumpAndSettle();
+      final q = dailyQuestions.first;
+      if (q.isOx) {
+        await tapText(tester, q.answer);
+      } else {
+        await tester.enterText(find.byType(TextField), ' 수 소 ');
+        await tester.pumpAndSettle();
+        await tapText(tester, '정답 확인');
+      }
+      final panel = tester.getRect(find.text('다음 문제')).bottom;
+      final ad = tester.getRect(find.textContaining('광고 · 적응형')).top;
+      // 해설 상자의 맨 아래(버튼 아래 여백 16 포함)와 광고 상자 위 사이에 공간이 있어야 합니다.
+      expect(ad - panel, greaterThanOrEqualTo(32));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('퀴즈 5문제를 풀고 광고를 보면 10문제가 더 열린다', (tester) async {
     final container = await pumpApp(tester);
     container.read(solvedProvider.notifier).clear();
