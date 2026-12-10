@@ -59,6 +59,28 @@ class SnapPagePhysics extends ScrollPhysics {
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) =>
       locked() ? 0.0 : super.applyPhysicsToUserOffset(position, offset);
 
+  /// 한 번의 손짓으로는 시작한 카드에서 앞뒤 한 장까지만 갑니다.
+  /// 길게 끌어도 광고가 끼어들 자리를 건너뛰지 못하게 막습니다.
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final extent =
+        position.viewportDimension *
+        (position is PageMetrics ? position.viewportFraction : 1.0);
+    if (extent <= 0) return 0;
+    final from = origin();
+    final low = (from - 1) * extent;
+    final high = (from + 1) * extent;
+    if (value < position.pixels && position.pixels <= low) {
+      return value - position.pixels; // 이미 앞쪽 끝
+    }
+    if (high <= position.pixels && position.pixels < value) {
+      return value - position.pixels; // 이미 뒤쪽 끝
+    }
+    if (value < low && low < position.pixels) return value - low;
+    if (position.pixels < high && high < value) return value - high;
+    return 0;
+  }
+
   @override
   double get minFlingVelocity => kMinFlingVelocity;
 
@@ -295,6 +317,11 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
     }
   }
 
+  /// 지금 화면 위치에서 가장 가까운 페이지.
+  int _nearestPage() => _pages.hasClients && _pages.position.haveDimensions
+      ? _pages.page!.round()
+      : _page;
+
   void _onPage(int page) {
     _page = page;
     _enter(page);
@@ -367,45 +394,51 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
           onRefresh: widget.onRefresh,
           // 가로 PageView는 당길 수 없어, 그 안 카드의 세로 스크롤을 듣습니다.
           notificationPredicate: (n) => n.depth == 1,
-          child: NotificationListener<ScrollStartNotification>(
-            onNotification: (n) {
-              if (n.depth == 0) _dragOrigin = _page;
-              return false;
-            },
-            child: PageView.builder(
-              controller: _pages,
-              // 자동으로 넘기는 규칙은 [SnapPagePhysics]가 맡습니다(기본 스냅은 끕니다).
-              pageSnapping: false,
-              // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
-              physics: SnapPagePhysics(
-                origin: () => _dragOrigin,
-                current: () => _page,
-                locked: () => _countdown > 0,
-                onSettle: _onSettle,
-              ),
-              // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
-              onPageChanged: _onPage,
-              itemBuilder: (context, i) {
-                final e = _entryAt(i);
-                return _PageFlip(
-                  controller: _pages,
-                  index: i,
-                  fallback: _page,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
-                    child: e.isAd
-                        ? _AdCard(
-                            countdown: i == _page ? _countdown : 0,
-                            onSkip: _skip,
-                          )
-                        : ShortCard(
-                            card: _cardOf(e.n),
-                            onSources: () =>
-                                showSourceSheet(context, _cardOf(e.n)),
-                          ),
-                  ),
-                );
+          // 넘어가는 중에 다시 손을 대면 스크롤 시작 알림이 오지 않으므로,
+          // 손이 닿는 순간 지금 자리를 기준 카드로 잡습니다.
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _dragOrigin = _nearestPage(),
+            child: NotificationListener<ScrollStartNotification>(
+              onNotification: (n) {
+                if (n.depth == 0) _dragOrigin = _page;
+                return false;
               },
+              child: PageView.builder(
+                controller: _pages,
+                // 자동으로 넘기는 규칙은 [SnapPagePhysics]가 맡습니다(기본 스냅은 끕니다).
+                pageSnapping: false,
+                // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
+                physics: SnapPagePhysics(
+                  origin: () => _dragOrigin,
+                  current: () => _page,
+                  locked: () => _countdown > 0,
+                  onSettle: _onSettle,
+                ),
+                // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
+                onPageChanged: _onPage,
+                itemBuilder: (context, i) {
+                  final e = _entryAt(i);
+                  return _PageFlip(
+                    controller: _pages,
+                    index: i,
+                    fallback: _page,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
+                      child: e.isAd
+                          ? _AdCard(
+                              countdown: i == _page ? _countdown : 0,
+                              onSkip: _skip,
+                            )
+                          : ShortCard(
+                              card: _cardOf(e.n),
+                              onSources: () =>
+                                  showSourceSheet(context, _cardOf(e.n)),
+                            ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
