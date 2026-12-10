@@ -231,6 +231,19 @@ class _StudyCard extends StatelessWidget {
     return CardBox(
       radius: 14,
       padding: const EdgeInsets.all(14),
+      // 캔버스 .lrn: 0 1px 2px .08, 0 4px 14px .12 (다른 카드는 .07)
+      shadow: const [
+        BoxShadow(
+          color: Color(0x1412343B),
+          offset: Offset(0, 1),
+          blurRadius: 2,
+        ),
+        BoxShadow(
+          color: Color(0x1F12343B),
+          offset: Offset(0, 4),
+          blurRadius: 14,
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -241,7 +254,7 @@ class _StudyCard extends StatelessWidget {
               const AppIcon(
                 AppIcons.flameF,
                 size: 16,
-                color: AppColors.bookmark,
+                color: Color(0xFFFF7A3D),
               ),
               const SizedBox(width: 3),
               Text(
