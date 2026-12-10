@@ -45,7 +45,8 @@ class SummaryBlock extends StatelessWidget {
             ),
           ),
           for (final (i, line) in lines.indexed) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.line),
+            if (i > 0)
+              const Divider(height: 1, thickness: 1, color: AppColors.line),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
