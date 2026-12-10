@@ -54,12 +54,12 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
             ),
             style: note,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimens.zoneGap),
           ..._zone(sources, SourceZone.required, '필수'),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimens.zoneGap),
           ..._zone(sources, SourceZone.recommended, '권유'),
-          const SizedBox(height: 16),
-          const SectionHeader('사이트 목록'),
+          const SizedBox(height: AppDimens.zoneGap),
+          const SectionHeader('사이트 목록', gap: AppDimens.titleToContent),
           Row(
             children: [
               Expanded(
@@ -125,6 +125,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
           ),
         ],
       ),
+      const SizedBox(height: AppDimens.titleToContent),
       ListCard(
         children: [
           if (inZone.isEmpty)

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes.dart';
 import '../../data/models.dart';
-import '../../data/sample_data.dart';
 import '../../shared/app_logo.dart';
 import '../../shared/card_actions.dart';
 import '../../shared/card_image.dart';
@@ -12,7 +11,6 @@ import '../../shared/load_failed.dart';
 import '../../shared/widgets.dart';
 import '../../state/api_providers.dart';
 import '../../state/app_state.dart';
-import 'card_lists.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -103,8 +101,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       cards: recommended,
                     ),
                     const SizedBox(height: AppDimens.sectionGap),
-                    const Inset(child: _QuizCard()),
-                    const SizedBox(height: 10),
                     const Inset(child: AdSlot.banner()),
                     const SizedBox(height: AppDimens.sectionGap),
                     Inset(
@@ -159,13 +155,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Inset(
-                      child: ListCard(
-                        children: [
-                          for (final (i, c) in topLiked.take(3).indexed)
-                            dim(c, RankRow(rank: i + 1, card: c)),
-                        ],
-                      ),
+                    _RankPager(
+                      // 기간을 바꾸면 첫 페이지부터 다시 보여 줍니다.
+                      key: ValueKey(_period),
+                      cards: topLiked.take(9).toList(),
+                      seen: seen,
                     ),
                     const SizedBox(height: AppDimens.sectionGap),
                     const Inset(child: AdSlot.banner()),
@@ -329,50 +323,104 @@ class _SnapPhysics extends ScrollPhysics {
   bool get allowImplicitScrolling => false;
 }
 
-class _QuizCard extends ConsumerWidget {
-  const _QuizCard();
+/// 지금 화제: 전체가 사진인 포스터 카드 276×200.
+class _WideCard extends StatelessWidget {
+  const _WideCard(this.card);
+
+  final TriviaCard card;
+
+  static const width = 276.0;
+  static const height = 200.0;
+  static const flame = Color(0xFFE8590C);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final done = ref.watch(quizProvider).dailyDone;
-    final total = dailyQuestions.length;
+  Widget build(BuildContext context) {
     return CardBox(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
+      width: width,
+      height: height,
+      radius: 14,
+      onTap: () => openCard(context, card.id),
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
+          PosterPhoto(card, height: height),
+          // 아래로 갈수록 어두워져 흰 글씨가 읽힙니다.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00000000), Color(0xCC081A1E)],
+                stops: [0.3, 1],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 12,
+            top: 12,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(7, 4, 10, 4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const AppIcon(AppIcons.flameF, size: 13, color: flame),
+                  const SizedBox(width: 3),
+                  Text(
+                    '오늘 ${compactCount(card.views)} 조회',
+                    style: ts(10.5, weight: FontWeight.w700, color: flame),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 12,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('오늘의 퀴즈', style: ts(14, weight: FontWeight.w700)),
                 Text(
-                  '$done/$total 완료 · O/X · 단답형',
-                  style: ts(11.5, color: AppColors.secondary),
+                  card.categoryLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(10.5, color: Colors.white.withValues(alpha: 0.85)),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
+                Text(
+                  keepAll(card.title),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(
+                    17,
+                    weight: FontWeight.w800,
+                    height: 1.35,
+                    spacing: -0.3,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 Row(
                   children: [
-                    for (var i = 0; i < total; i++)
-                      Container(
-                        width: 22,
-                        height: 5,
-                        margin: const EdgeInsets.only(right: 4),
-                        decoration: BoxDecoration(
-                          color: i < done ? AppColors.mint : AppColors.line,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
+                    const AppIcon(
+                      AppIcons.heartF,
+                      size: 12,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      compactCount(card.likes),
+                      style: ts(10.5, color: Colors.white),
+                    ),
                   ],
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          AppButton(
-            done == total ? '결과 보기' : '풀어보기',
-            height: AppDimens.buttonHeight,
-            expand: false,
-            onPressed: () => context.push(Routes.quiz),
           ),
         ],
       ),
@@ -380,69 +428,208 @@ class _QuizCard extends ConsumerWidget {
   }
 }
 
-class _WideCard extends StatelessWidget {
-  const _WideCard(this.card);
+/// 카드 사진. 사진이 없으면 청록 그라데이션입니다.
+class PosterPhoto extends StatelessWidget {
+  const PosterPhoto(this.card, {super.key, required this.height});
 
   final TriviaCard card;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (card.imageUrl == null) {
+      return const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF3FB6B2), Color(0xFF1B7F86)],
+          ),
+        ),
+      );
+    }
+    return CardImage(card, height: height, borderRadius: BorderRadius.zero);
+  }
+}
+
+/// 좋아요 많은 카드: 한 페이지에 3개씩 세로로 쌓고 가로로 넘깁니다.
+class _RankPager extends StatefulWidget {
+  const _RankPager({super.key, required this.cards, required this.seen});
+
+  final List<TriviaCard> cards;
+  final Set<String> seen;
+
+  @override
+  State<_RankPager> createState() => _RankPagerState();
+}
+
+class _RankPagerState extends State<_RankPager> {
+  static const _perPage = 3;
+  static const _pageWidth = 332.0;
+  static const _gap = 10.0;
+
+  PageController? _controller;
+  var _page = 0;
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = widget.cards;
+    if (cards.isEmpty) return const SizedBox.shrink();
+    final screen = MediaQuery.sizeOf(context).width;
+    final extent = _pageWidth.clamp(0.0, screen - 28);
+    final pages = (cards.length / _perPage).ceil();
+    // 옆 페이지가 오른쪽에 살짝 보이도록, 페이지 폭을 화면보다 좁게 잡습니다.
+    final controller = _controller ??= PageController(
+      viewportFraction: extent / screen,
+    );
+    final height = _perPage * _RankCard.height + (_perPage - 1) * _gap;
+    return Column(
+      children: [
+        SizedBox(
+          // 그림자가 잘리지 않게 위아래로 조금 더 줍니다.
+          height: height + 12,
+          child: PageView.builder(
+            controller: controller,
+            padEnds: false,
+            itemCount: pages,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (context, p) {
+              final slice = cards.skip(p * _perPage).take(_perPage).toList();
+              return Padding(
+                padding: EdgeInsets.fromLTRB(p == 0 ? 14 : 4, 2, 10, 10),
+                child: Column(
+                  children: [
+                    for (final (i, c) in slice.indexed) ...[
+                      if (i > 0) const SizedBox(height: _gap),
+                      Opacity(
+                        opacity: widget.seen.contains(c.id) ? 0.78 : 1,
+                        child: _RankCard(rank: p * _perPage + i + 1, card: c),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < pages; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: i == _page ? 16 : 6,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                decoration: BoxDecoration(
+                  color: i == _page ? AppColors.mint : AppColors.dashed,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RankCard extends StatelessWidget {
+  const _RankCard({required this.rank, required this.card});
+
+  final int rank;
+  final TriviaCard card;
+
+  static const height = 72.0;
+  static const _photoWidth = 112.0;
 
   @override
   Widget build(BuildContext context) {
     return CardBox(
-      width: 232,
+      height: height,
+      radius: 14,
       onTap: () => openCard(context, card.id),
-      child: Stack(
+      child: Row(
         children: [
-          // 왼쪽의 4px 민트 띠.
-          const Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 4,
-            child: ColoredBox(color: AppColors.mint),
+          SizedBox(
+            width: 44,
+            child: Text(
+              '$rank',
+              textAlign: TextAlign.center,
+              style: ts(
+                22,
+                weight: FontWeight.w900,
+                color: rank == 1
+                    ? const Color(0xFFFF7A3D)
+                    : const Color(0xFF1B9B6C),
+              ),
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          Expanded(
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      keepAll(card.title),
-                      style: ts(
-                        15,
-                        weight: FontWeight.w800,
-                        height: 1.4,
-                        spacing: -0.15,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      keepAll(card.oneLine),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: ts(12.5, color: AppColors.secondary, height: 1.55),
-                    ),
-                  ],
+                Text(
+                  keepAll(card.title),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(13.5, weight: FontWeight.w700),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
+                const SizedBox(height: 2),
+                Text(
+                  card.category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(10.5, color: AppColors.secondary),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: _photoWidth,
+            height: height,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // 사진은 왼쪽으로 갈수록 흐려져 카드 배경에 스며듭니다.
+                ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => const LinearGradient(
+                    colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+                    stops: [0, 0.55],
+                  ).createShader(rect),
+                  child: PosterPhoto(card, height: height),
+                ),
+                Positioned(
+                  right: 10,
+                  bottom: 8,
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      for (final category in card.categories) ...[
-                        Pill(category, size: 9.5),
-                        const SizedBox(width: 6),
-                      ],
-                      const Spacer(),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Stat.views(card.views),
-                          Stat.likes(card.likes),
-                        ],
+                      const AppIcon(
+                        AppIcons.heartF,
+                        size: 12,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        compactCount(card.likes),
+                        style:
+                            ts(
+                              10.5,
+                              weight: FontWeight.w700,
+                              color: Colors.white,
+                            ).copyWith(
+                              shadows: const [
+                                Shadow(blurRadius: 4, color: Color(0xAA000000)),
+                              ],
+                            ),
                       ),
                     ],
                   ),

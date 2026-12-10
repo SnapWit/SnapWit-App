@@ -76,7 +76,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(width: 6),
         ],
       ),
-      body: typed.isEmpty ? _start() : _results(_term.isEmpty ? typed : _term),
+      body: Column(
+        children: [
+          Expanded(
+            child: typed.isEmpty
+                ? _start()
+                : _results(_term.isEmpty ? typed : _term),
+          ),
+          // 큰 배너는 화면 맨 아래에 고정하고, 아래 여백은 20입니다.
+          const Padding(
+            padding: EdgeInsets.fromLTRB(14, 8, 14, 20),
+            child: AdSlot.banner(),
+          ),
+        ],
+      ),
     );
   }
 

@@ -171,9 +171,13 @@ class SectionHeader extends StatelessWidget {
     this.action,
     this.actionIcon = AppIcons.right,
     this.onAction,
+    this.gap = AppDimens.sectionTitleGap,
   });
 
   final String title;
+
+  /// 제목 아래 간격.
+  final double gap;
   final String? action;
   final IconPath? actionIcon;
   final VoidCallback? onAction;
@@ -181,7 +185,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimens.sectionTitleGap),
+      padding: EdgeInsets.only(bottom: gap),
       child: Row(
         children: [
           Expanded(
@@ -616,6 +620,13 @@ class AdSlot extends StatelessWidget {
   const AdSlot.banner({super.key})
     : label = '광고 · 큰 배너 320×100',
       height = 106,
+      maxWidth = 338,
+      note = null;
+
+  /// 카드 상세 맨 아래에 고정되는 작은 배너 320×50.
+  const AdSlot.small({super.key})
+    : label = '광고 · 작은 배너 320×50',
+      height = 56,
       maxWidth = 338,
       note = null;
 

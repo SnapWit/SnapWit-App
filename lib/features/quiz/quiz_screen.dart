@@ -49,18 +49,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         : math.min(quiz.answers.length, quiz.questions.length - 1);
     final inRound = index - quiz.roundStart;
     final label = quiz.bonus ? '추가' : '오늘';
-    final size = MediaQuery.sizeOf(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leadingWidth: 50,
-        leading: const Padding(
-          padding: EdgeInsets.only(left: 6),
-          child: BarButton(AppIcons.x, label: '닫기'),
-        ),
-        titleSpacing: 4,
+        titleSpacing: 14,
         title: Row(
           children: [
             for (var i = 0; i < quiz.roundLength; i++) ...[
@@ -105,19 +98,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                         index,
                         inRound,
                         // 낮은 화면에서는 문제 카드를 줄여 O/X가 잘리지 않게 합니다.
-                        (box.maxHeight - 220).clamp(150.0, 280.0),
+                        (box.maxHeight - 120).clamp(150.0, 280.0),
                       ),
                     ),
             ),
-            if (!keyboard)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
-                child: AdSlot(
-                  '광고 · 적응형 (가로 맞춤)',
-                  note: '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
-                  height: math.min(240, size.height * 0.26),
-                ),
-              ),
           ],
         ),
       ),
@@ -195,6 +179,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
                 child: _Explanation(
+                  // 문제를 풀 때마다 광고를 새로 불러옵니다.
+                  key: ValueKey('explanation-$index'),
                   question: question,
                   correct: quiz.correctAt(index),
                   nextLabel: index == quiz.questions.length - 1
@@ -328,6 +314,7 @@ class _OxButton extends StatelessWidget {
 /// 답한 뒤 아래에서 올라오는 해설.
 class _Explanation extends StatelessWidget {
   const _Explanation({
+    super.key,
     required this.question,
     required this.correct,
     required this.nextLabel,
@@ -433,6 +420,13 @@ class _Explanation extends StatelessWidget {
                     child: AppButton(nextLabel, height: 36, onPressed: onNext),
                   ),
                 ],
+              ),
+              // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에만 둡니다.
+              const SizedBox(height: 12),
+              const AdSlot(
+                '광고 · 적응형 (가로 맞춤)',
+                note: '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
+                height: 140,
               ),
             ],
           ),

@@ -53,7 +53,7 @@ class AccountScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
         children: [
-          const SectionHeader('연동 상태'),
+          const SectionHeader('연동 상태', gap: AppDimens.titleToContent),
           CardBox(
             radius: 14,
             padding: const EdgeInsets.all(16),
@@ -109,9 +109,9 @@ class AccountScreen extends ConsumerWidget {
                     ],
                   ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: AppDimens.zoneGap),
           if (loggedIn) ...[
-            const SectionHeader('계정 관리'),
+            const SectionHeader('계정 관리', gap: AppDimens.titleToContent),
             AppButton(
               '로그아웃',
               kind: ButtonKind.outline,
@@ -126,7 +126,7 @@ class AccountScreen extends ConsumerWidget {
             const SizedBox(height: 10),
             Text('탈퇴하면 서버에 저장된 기록이 모두 지워져요.', style: note),
           ] else ...[
-            const SectionHeader('연동하면 쓸 수 있어요'),
+            const SectionHeader('연동하면 쓸 수 있어요', gap: AppDimens.titleToContent),
             const ListCard(
               children: [
                 ListRow(icon: AppIcons.bm, title: '좋아요, 북마크와 그룹'),

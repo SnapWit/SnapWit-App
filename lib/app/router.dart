@@ -52,6 +52,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
           StatefulShellBranch(
+            routes: [page(Routes.shorts, (_) => const ShortsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [page(Routes.quiz, (_) => const QuizScreen())],
+          ),
+          StatefulShellBranch(
             routes: [
               page(Routes.home, (_) => const HomeScreen()),
               page(
@@ -61,9 +67,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
-          ),
-          StatefulShellBranch(
-            routes: [page(Routes.shorts, (_) => const ShortsScreen())],
           ),
           StatefulShellBranch(
             routes: [
@@ -103,7 +106,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         (s) => CardDetailScreen(cardId: s.pathParameters['id']!),
       ),
       over(Routes.search, (_) => const SearchScreen()),
-      over(Routes.quiz, (_) => const QuizScreen()),
       over(Routes.interests, (_) => const InterestsScreen()),
       over(Routes.sourceSettings, (_) => const SourcesScreen()),
       over('/inquiry', (s) {
