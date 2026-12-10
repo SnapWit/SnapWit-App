@@ -46,11 +46,16 @@ class CardImage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    Widget blank(BuildContext context) => const ColoredBox(
-      color: AppColors.soft,
-      child: Center(
-        child: AppIcon(AppIcons.cards, size: 36, color: AppColors.dashed),
-      ),
+    // 캔버스 ImgStates: 그림이 없으면 분야 색의 칸 + 카드 묶음 아이콘.
+    // 값이 확인된 분야(동물, 역사)만 색을 쓰고 나머지는 기존 회색입니다.
+    final (tint, tone) = switch (card.category) {
+      '동물' => (AppColors.mintBackground, AppColors.mintDark),
+      '역사' => (const Color(0xFFFFF1EA), const Color(0xFFD9602F)),
+      _ => (AppColors.soft, AppColors.dashed),
+    };
+    Widget blank(BuildContext context) => ColoredBox(
+      color: tint,
+      child: Center(child: AppIcon(AppIcons.cards, size: 36, color: tone)),
     );
     final url = card.imageUrl;
     final image = url == null
