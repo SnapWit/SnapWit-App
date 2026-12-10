@@ -122,7 +122,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                SummaryBlock(card.summary),
+                SummaryBlock(card.summary, large: true),
                 const SizedBox(height: 12),
                 MarkdownBody(
                   card.bodyText,

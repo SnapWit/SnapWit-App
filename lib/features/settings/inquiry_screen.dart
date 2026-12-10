@@ -62,7 +62,7 @@ class _InquiryScreenState extends ConsumerState<InquiryScreen> {
       backgroundColor: AppColors.card,
       appBar: const SubBar(title: '문의하기'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
         children: [
           if (cardId != null) ...[
             CardBox(

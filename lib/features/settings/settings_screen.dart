@@ -21,7 +21,7 @@ class SettingsScreen extends ConsumerWidget {
         titleTextStyle: barTitleStyle(),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 20),
         children: [
           const SectionHeader('내 설정', gap: AppDimens.titleToContent),
           ListCard(

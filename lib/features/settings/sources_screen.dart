@@ -40,7 +40,7 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
     return Scaffold(
       appBar: const SubBar(title: '출처 설정'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 20),
         children: [
           Text.rich(
             TextSpan(
