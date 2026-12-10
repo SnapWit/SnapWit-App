@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:snapwit/app/app.dart';
 import 'package:snapwit/app/router.dart';
 import 'package:snapwit/data/models.dart';
-import 'package:snapwit/data/sample_data.dart';
+
+import 'fake_data.dart';
+
 import 'package:snapwit/features/shorts/shorts_screen.dart';
 import 'package:snapwit/shared/card_image.dart';
 import 'package:snapwit/shared/markdown_body.dart';
@@ -214,7 +216,8 @@ void main() {
     expect(container.read(solvedProvider), hasLength(5));
 
     await tapText(tester, '광고 보고 10문제 더 풀기');
-    expect(container.read(quizProvider).questions, hasLength(15));
+    // 서버는 오늘 풀지 않은 문제만 새로 준다.
+    expect(container.read(quizProvider).questions, hasLength(10));
     expect(find.text('추가 1/10'), findsOneWidget);
   });
 
@@ -715,7 +718,10 @@ void main() {
   });
 
   testWidgets('푼 문제 카드는 148 폭에 맞음/틀림 알약과 분야·날짜가 있다', (tester) async {
-    await pumpApp(tester);
+    final container = await pumpApp(tester);
+    container
+        .read(solvedProvider.notifier)
+        .restore(SolvedEntry(1, dailyQuestions[0], 'O', DateTime.now()));
     await tester.tap(tab('기록'));
     await tester.pumpAndSettle();
     final tile = find
@@ -854,6 +860,42 @@ void main() {
       'card-1',
       'card-2',
     ]);
+  });
+
+  test('손님도 서버 퀴즈를 풀고 채점받지만 기록은 쌓이지 않는다', () async {
+    final log = <String>[];
+    final container = ProviderContainer(overrides: apiOverrides(log: log));
+    addTearDown(container.dispose);
+    final quiz = container.read(quizProvider.notifier);
+    await quiz.load();
+    expect(container.read(quizProvider).questions, hasLength(5));
+
+    expect(await quiz.answer('O'), isNull);
+    final state = container.read(quizProvider);
+    expect(state.verdicts, [true]);
+    // 채점이 끝난 문제에는 정답과 해설이 채워진다.
+    expect(state.questions.first.answer, 'O');
+    expect(state.questions.first.explanation, isNotEmpty);
+    expect(log, contains('/api/v1/quiz/q-0/check'));
+    expect(log.where((p) => p.endsWith('/attempt')), isEmpty);
+    expect(container.read(solvedProvider), isEmpty);
+    // 광고를 보고 더 푸는 것은 로그인한 사용자만 쓴다.
+    expect(await quiz.unlockBonus(), contains('로그인'));
+  });
+
+  test('로그인하면 서버가 채점하고, 푼 문제에 정답과 해설이 있다', () async {
+    final container = ProviderContainer(overrides: apiOverrides());
+    addTearDown(container.dispose);
+    await container.read(sessionProvider.notifier).logIn();
+    final quiz = container.read(quizProvider.notifier);
+    await quiz.load();
+    expect(await quiz.answer('X'), isNull);
+    expect(container.read(quizProvider).verdicts, [false]);
+    await container.read(solvedProvider.notifier).load();
+    final entry = container.read(solvedProvider).single;
+    expect(entry.correct, isFalse);
+    expect(entry.question.answer, 'O');
+    expect(entry.question.explanation, isNotEmpty);
   });
 
   test('출처 도메인은 형식과 중복을 확인한다', () {

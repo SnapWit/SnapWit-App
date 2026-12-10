@@ -36,12 +36,18 @@ class AccountScreen extends ConsumerWidget {
       danger: true,
     );
     if (!ok) return;
+    try {
+      // 서버에서 내 데이터를 모두 지웁니다(좋아요, 그룹, 기록, 관심 분야, 출처 설정).
+      await session.deleteAccount();
+    } catch (_) {
+      if (context.mounted) showToast(context, '탈퇴하지 못했어요. 잠시 뒤에 다시 해 주세요');
+      return;
+    }
     library.clear();
-    viewed.clear();
-    solved.clear();
-    interests.apply(const []);
+    viewed.forget();
+    solved.forget();
+    await interests.apply(const []);
     sources.clear();
-    session.logOut();
   }
 
   @override

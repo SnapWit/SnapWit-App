@@ -16,10 +16,11 @@ class QuizResult extends ConsumerStatefulWidget {
 class _QuizResultState extends ConsumerState<QuizResult> {
   final _open = <int>{};
 
-  void _reward() {
+  Future<void> _reward() async {
     // 보상형 광고(AdMob)는 아직 연결하지 않아 바로 열어 줍니다.
-    ref.read(quizProvider.notifier).unlockBonus();
-    showToast(context, '광고 자리예요. 10문제를 더 열었어요');
+    final error = await ref.read(quizProvider.notifier).unlockBonus();
+    if (!mounted) return;
+    showToast(context, error ?? '광고 자리예요. 10문제를 더 열었어요');
   }
 
   @override

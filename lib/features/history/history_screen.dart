@@ -28,7 +28,9 @@ Future<void> changePaused(
     );
     if (!ok) return;
   }
-  session.setPaused(paused);
+  if (!await session.setPaused(paused) && context.mounted) {
+    showToast(context, '서버에 저장하지 못했어요');
+  }
 }
 
 Future<void> createGroup(BuildContext context, WidgetRef ref) async {
