@@ -83,7 +83,8 @@ class Library {
   final List<String> liked;
   final List<CardGroup> groups;
 
-  bool bookmarked(String cardId) => groups.any((g) => g.cardIds.contains(cardId));
+  bool bookmarked(String cardId) =>
+      groups.any((g) => g.cardIds.contains(cardId));
 }
 
 class LibraryNotifier extends Notifier<Library> {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:snapwit/features/shorts/shorts_screen.dart';
 import 'package:snapwit/shared/card_image.dart';
 import 'package:snapwit/shared/format.dart';
 import 'package:snapwit/shared/markdown_body.dart';
+import 'package:snapwit/state/api_providers.dart';
 import 'package:snapwit/state/app_state.dart';
 
 import 'fake_api.dart';
@@ -22,6 +25,7 @@ Future<ProviderContainer> pumpApp(
   bool markdown = false,
   bool brokenImages = false,
   bool inlineImages = false,
+  Random? random,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -33,6 +37,7 @@ Future<ProviderContainer> pumpApp(
       markdown: markdown,
       brokenImages: brokenImages,
       inlineImages: inlineImages,
+      random: random,
     ),
   );
   addTearDown(container.dispose);
@@ -58,6 +63,8 @@ Future<void> tapText(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).last);
   await tester.pumpAndSettle();
 }
+
+String titleOf(int i) => fakeCards[i]['title'] as String;
 
 void main() {
   testWidgets('하단 탭 4개로 이동할 수 있다', (tester) async {
@@ -460,6 +467,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('숏츠는 첫 카드에서 왼쪽으로 넘기면 마지막 카드가 나온다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    expect(find.text(keepAll(titleOf(0))), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(keepAll(titleOf(fakeCards.length - 1))), findsOneWidget);
+    // 마지막 카드에서 오른쪽(앞)으로 계속 가면 다시 첫 카드입니다.
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(keepAll(titleOf(0))), findsOneWidget);
+  });
+
+  testWidgets('숏츠 순서는 씨앗에 따라 달라지고 탭을 다시 열 때 새로 섞인다', (tester) async {
+    List<String> deck(ProviderContainer c) => [
+      for (final card in c.read(shortsDeckProvider).requireValue) card.id,
+    ];
+
+    final orders = <String>{};
+    for (var seed = 0; seed < 4; seed++) {
+      final c = await pumpApp(tester, random: Random(seed));
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      orders.add(deck(c).join(','));
+    }
+    expect(orders.length, greaterThan(1));
+
+    final c = await pumpApp(tester, random: Random(3));
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    final first = deck(c);
+    // 탭에 머무는 동안(다시 그려져도)에는 그대로입니다.
+    await tester.pump(const Duration(seconds: 1));
+    expect(deck(c), first);
+    // 다른 탭에 갔다가 다시 숏츠 탭에 들어오면 새로 섞입니다.
+    final seen = <String>{first.join(',')};
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(tab('홈'));
+      await tester.pumpAndSettle();
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      seen.add(deck(c).join(','));
+    }
+    expect(seen.length, greaterThan(1));
+  });
 
   testWidgets('깨진 그림도 앱은 멀쩡하다', (tester) async {
     final container = await pumpApp(tester, brokenImages: true);
