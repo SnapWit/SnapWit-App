@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kMinFlingVelocity;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,77 @@ import 'source_sheet.dart';
 
 /// 광고 건너뛰기까지의 시간(초).
 const adSkipSeconds = 5;
+
+/// 손을 뗐을 때 다음/이전 카드로 넘어가는 최소 이동 비율(카드 한 장 폭 기준).
+const shortsSnapThreshold = 0.28;
+
+/// 가로로 넘길 때, 일정 비율(또는 일정 속도) 이상 넘어갔으면 손을 떼도 다음/이전
+/// 카드로 자동으로 넘어가고, 못 미치면 원래 카드로 돌아옵니다. 중간에 멈추지 않습니다.
+class SnapPagePhysics extends ScrollPhysics {
+  const SnapPagePhysics({
+    required this.origin,
+    required this.locked,
+    super.parent,
+  });
+
+  /// 지금 자리 잡은 페이지 번호(드래그를 시작한 카드).
+  final int Function() origin;
+
+  /// 참이면 손으로 넘길 수 없습니다(광고 대기 중).
+  final bool Function() locked;
+
+  @override
+  SnapPagePhysics applyTo(ScrollPhysics? ancestor) => SnapPagePhysics(
+    origin: origin,
+    locked: locked,
+    parent: buildParent(ancestor),
+  );
+
+  @override
+  bool shouldAcceptUserOffset(ScrollMetrics position) => !locked();
+
+  @override
+  double get minFlingVelocity => kMinFlingVelocity;
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final extent =
+        position.viewportDimension *
+        (position is PageMetrics ? position.viewportFraction : 1.0);
+    if (extent <= 0) return null;
+    final from = origin();
+    final page = position.pixels / extent;
+    final moved = page - from;
+    var target = from;
+    if (velocity >= minFlingVelocity) {
+      target = from + 1;
+    } else if (velocity <= -minFlingVelocity) {
+      target = from - 1;
+    } else if (moved >= shortsSnapThreshold) {
+      target = from + 1;
+    } else if (moved <= -shortsSnapThreshold) {
+      target = from - 1;
+    }
+    final end = target * extent;
+    if ((end - position.pixels).abs() < toleranceFor(position).distance &&
+        velocity.abs() < toleranceFor(position).velocity) {
+      return null;
+    }
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      end,
+      velocity,
+      tolerance: toleranceFor(position),
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}
 
 /// 넘겨 보는 항목. null은 광고 카드입니다.
 ///
@@ -116,6 +188,9 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   /// 화면 번호(page)를 자리(slot)로 바꾸는 것은 [_slotOf]입니다.
   late final _start = _slides.length * 1000;
   late var _page = _start;
+
+  /// 손으로 넘기기 시작한 순간의 페이지. 스냅은 이 카드를 기준으로 얼마나 넘겼는지 봅니다.
+  late var _dragOrigin = _start;
   var _folded = false;
 
   var _countdown = 0;
@@ -207,35 +282,49 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
           onRefresh: widget.onRefresh,
           // 가로 PageView는 당길 수 없어, 그 안 카드의 세로 스크롤을 듣습니다.
           notificationPredicate: (n) => n.depth == 1,
-          child: PageView.builder(
-            controller: _pages,
-            // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
-            physics: _countdown > 0
-                ? const NeverScrollableScrollPhysics()
-                : const PageScrollPhysics(),
-            // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
-            onPageChanged: _onPage,
-            itemBuilder: (context, i) {
-              final id = _slides[_slotOf(i)];
-              return _PageFlip(
-                controller: _pages,
-                index: i,
-                fallback: _page,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
-                  child: id == null
-                      ? _AdCard(
-                          countdown: i == _page ? _countdown : 0,
-                          onSkip: _skip,
-                        )
-                      : ShortCard(
-                          card: widget.cards[id],
-                          onSources: () =>
-                              showSourceSheet(context, widget.cards[id]),
-                        ),
-                ),
-              );
+          child: NotificationListener<ScrollStartNotification>(
+            onNotification: (n) {
+              if (n.depth == 0) _dragOrigin = _page;
+              return false;
             },
+            child: PageView.builder(
+              controller: _pages,
+              // 자동으로 넘기는 규칙은 [SnapPagePhysics]가 맡습니다(기본 스냅은 끕니다).
+              pageSnapping: false,
+              // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
+              physics: SnapPagePhysics(
+                origin: () => _dragOrigin,
+                locked: () => _countdown > 0,
+              ),
+              // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
+              onPageChanged: _onPage,
+              itemBuilder: (context, i) {
+                final id = _slides[_slotOf(i)];
+                return _PageFlip(
+                  controller: _pages,
+                  index: i,
+                  fallback: _page,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
+                    child: id == null
+                        ? _AdPeekMask(
+                            controller: _pages,
+                            index: i,
+                            fallback: _page,
+                            child: _AdCard(
+                              countdown: i == _page ? _countdown : 0,
+                              onSkip: _skip,
+                            ),
+                          )
+                        : ShortCard(
+                            card: widget.cards[id],
+                            onSources: () =>
+                                showSourceSheet(context, widget.cards[id]),
+                          ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
         if (cardId != null)
@@ -298,6 +387,44 @@ class _PageFlip extends StatelessWidget {
               1.0,
             ),
           child: child,
+        );
+      },
+    );
+  }
+}
+
+/// 넘기는 도중에 옆으로 보이는 광고 카드를 가립니다. 광고는 카드가 제자리에 완전히
+/// 자리 잡은 뒤에야 보여서, 반쯤 넘겨 보고 광고를 피하는 일이 없습니다.
+class _AdPeekMask extends StatelessWidget {
+  const _AdPeekMask({
+    required this.controller,
+    required this.index,
+    required this.fallback,
+    required this.child,
+  });
+
+  final PageController controller;
+  final int index;
+  final int fallback;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      child: child,
+      builder: (context, child) {
+        final page = controller.hasClients && controller.position.haveDimensions
+            ? controller.page ?? fallback.toDouble()
+            : fallback.toDouble();
+        if ((page - index).abs() < 0.01) return child!;
+        return DecoratedBox(
+          key: const ValueKey('ad-peek-mask'),
+          decoration: BoxDecoration(
+            color: AppColors.feedBackground,
+            borderRadius: BorderRadius.circular(AppDimens.shortsCardRadius),
+          ),
+          child: const SizedBox.expand(),
         );
       },
     );
