@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
-import '../state/api_providers.dart';
+import 'image_report.dart';
 import 'card_actions.dart';
 import 'widgets.dart';
 
@@ -11,7 +11,7 @@ import 'widgets.dart';
 typedef CardImageBuilder = Widget Function(
   String url,
   WidgetBuilder placeholder,
-  WidgetBuilder error,
+  Widget Function(BuildContext context, Object? error) error,
 );
 
 /// 테스트에서는 네트워크를 쓰지 않도록 이 provider를 바꿉니다.
@@ -21,7 +21,7 @@ final cardImageBuilderProvider = Provider<CardImageBuilder>(
         imageUrl: url,
         fit: BoxFit.cover,
         placeholder: (context, _) => placeholder(context),
-        errorWidget: (context, _, _) => error(context),
+        errorWidget: (context, _, e) => error(context, e),
       ),
 );
 
@@ -44,9 +44,6 @@ class CardImage extends ConsumerWidget {
   final double? height;
   final BorderRadius borderRadius;
 
-  /// 깨진 그림은 앱을 켠 동안 카드마다 한 번만 서버에 알립니다.
-  static final reported = <String>{};
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     Widget blank(BuildContext context) => const ColoredBox(
@@ -58,10 +55,9 @@ class CardImage extends ConsumerWidget {
     final url = card.imageUrl;
     final image = url == null
         ? blank(context)
-        : ref.watch(cardImageBuilderProvider)(url, blank, (context) {
-            if (reported.add(card.id)) {
-              ref.read(cardApiProvider).reportImage(card.id);
-            }
+        : ref.watch(cardImageBuilderProvider)(url, blank, (context, error) {
+            // 깨진 그림만(404·410·403) 앱을 켠 동안 카드마다 한 번 서버에 알립니다.
+            ref.read(imageReporterProvider).heroFailed(card.id, error);
             return blank(context);
           });
     return ClipRRect(
