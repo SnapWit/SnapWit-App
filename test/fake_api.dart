@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import 'package:flutter_riverpod/misc.dart';
 import 'package:http/http.dart' as http;
@@ -67,7 +68,9 @@ http.Client fakeHttp({
   List<String>? log,
   bool markdown = false,
   bool inlineImages = false,
+  int failReports = 0,
 }) {
+  var reportFailures = failReports;
   // 가짜 서버가 기억하는 오늘의 퀴즈 상태.
   final solvedQuizzes = <int>[];
   final attempts = <Map<String, dynamic>>[];
@@ -80,6 +83,12 @@ http.Client fakeHttp({
       headers: {'content-type': 'application/json; charset=utf-8'},
     );
     final path = request.url.path.replaceFirst('/api/v1', '');
+    if (request.method == 'POST' &&
+        (path.endsWith('/image-report') || path.endsWith('/report')) &&
+        reportFailures > 0) {
+      reportFailures--;
+      return http.Response('', 500);
+    }
     Map<String, dynamic> quizToday() {
       final limit = 5 + (rewarded ? 10 : 0);
       final remaining = limit - solvedQuizzes.length;
@@ -316,11 +325,24 @@ List<Override> apiOverrides({
   bool markdown = false,
   bool inlineImages = false,
   Random? random,
+  Object? imageError,
+  int failReports = 0,
 }) => [
-  // 테스트는 그림을 내려받지 않습니다.
+  // 테스트는 그림을 내려받지 않습니다. 깨진 그림의 오류는 기본이 404입니다.
   cardImageBuilderProvider.overrideWithValue(
-    (url, placeholder, error) =>
-        Builder(builder: brokenImages ? error : (_) => Text('그림 $url')),
+    (url, placeholder, error) => Builder(
+      builder: brokenImages
+          ? (context) => error(
+              context,
+              imageError ??
+                  HttpExceptionWithStatus(
+                    404,
+                    'not found',
+                    uri: Uri.parse(url),
+                  ),
+            )
+          : (_) => Text('그림 $url'),
+    ),
   ),
   apiClientProvider.overrideWithValue(
     ApiClient(
@@ -329,6 +351,7 @@ List<Override> apiOverrides({
         log: log,
         markdown: markdown,
         inlineImages: inlineImages,
+        failReports: failReports,
       ),
     ),
   ),

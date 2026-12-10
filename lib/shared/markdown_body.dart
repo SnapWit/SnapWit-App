@@ -11,8 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
-import '../state/api_providers.dart';
 import 'card_image.dart';
+import 'image_report.dart';
 import 'widgets.dart';
 
 enum BodyBlockKind { lead, paragraph, heading, callout, image }
@@ -233,9 +233,6 @@ class _InlineImage extends ConsumerWidget {
   final BodyImage image;
   final String caption;
 
-  /// 깨진 본문 그림은 (카드, 번호)마다 앱을 켠 동안 한 번만 알립니다.
-  static final reported = <String>{};
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     Widget blank(BuildContext context) => const ColoredBox(
@@ -246,10 +243,10 @@ class _InlineImage extends ConsumerWidget {
     );
     final photo = ref.watch(cardImageBuilderProvider)(image.url, blank, (
       context,
+      error,
     ) {
-      if (reported.add('$cardId/${image.n}')) {
-        ref.read(cardApiProvider).reportInlineImage(cardId, image.n);
-      }
+      // 깨진 그림만(404·410·403) 카드·번호마다 앱을 켠 동안 한 번 서버에 알립니다.
+      ref.read(imageReporterProvider).inlineFailed(cardId, image.n, error);
       return blank(context);
     });
     return Padding(

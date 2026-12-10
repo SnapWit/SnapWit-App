@@ -96,18 +96,24 @@ class CardApi {
     } catch (_) {}
   }
 
-  /// 그림을 못 받았다고 알립니다. 실패해도 화면에는 영향이 없습니다.
-  Future<void> reportImage(String id) async {
+  /// 대표 그림을 못 받았다고 알립니다. 서버에 닿았으면 true, 실패해도 화면에는 영향이 없습니다.
+  Future<bool> reportImage(String id) async {
     try {
       await _api.post('/cards/$id/image-report', auth: false);
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  /// 본문 그림 [n]을 못 받았다고 알립니다. 실패해도 화면에는 영향이 없습니다.
-  Future<void> reportInlineImage(String id, int n) async {
+  /// 본문 그림 [n]을 못 받았다고 알립니다. 서버에 닿았으면 true.
+  Future<bool> reportInlineImage(String id, int n) async {
     try {
       await _api.post('/cards/$id/images/$n/report', auth: false);
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> like(String id) => _api.put('/cards/$id/like');
