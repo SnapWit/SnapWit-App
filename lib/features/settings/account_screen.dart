@@ -57,7 +57,7 @@ class AccountScreen extends ConsumerWidget {
     return Scaffold(
       appBar: const SubBar(title: '계정 연동'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 20),
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 20),
         children: [
           const SectionHeader('연동 상태', gap: AppDimens.titleToContent),
           CardBox(
