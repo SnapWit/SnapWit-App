@@ -294,27 +294,108 @@ void main() {
       expect(controller.page, start.toDouble());
     });
 
-    testWidgets('넘기는 도중 옆으로 보이는 광고는 가려지고 자리를 잡아야 보인다', (tester) async {
+    testWidgets('광고 앞 카드의 옆 미리보기는 가리지 않고, 넘기기로 확정되면 광고가 끼어든다', (tester) async {
       await pumpApp(tester);
       await tester.tap(tab('숏츠'));
       await tester.pumpAndSettle();
       await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
       await tester.pumpAndSettle();
 
-      // 다음 장이 광고인 카드에서 반쯤 넘기는 중.
       final w = pageWidth(tester);
+      final controller = tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!;
+      final start = controller.page!.round();
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(PageView)),
       );
+      await gesture.moveBy(const Offset(-40, 0));
+      await tester.pump();
       await gesture.moveBy(Offset(-w * 0.2, 0));
       await tester.pump();
-      expect(find.byKey(const ValueKey('ad-peek-mask')), findsOneWidget);
+      // 손을 떼기 전에는 광고 자리가 없어, 다음 카드가 평소처럼 비칩니다.
       expect(find.textContaining('대형 자유형 배너'), findsNothing);
+      expect(find.text('5초 후 건너뛰기'), findsNothing);
+      await gesture.moveBy(Offset(-w * 0.2, 0));
+      await tester.pump(const Duration(milliseconds: 50));
       await gesture.up();
       await tester.pumpAndSettle();
 
-      // 못 미쳐 돌아오면 광고는 보지 않은 것이고 대기도 시작되지 않습니다.
-      expect(find.text('5초 후 건너뛰기'), findsNothing);
+      // 넘기기로 확정되자 다음 카드 자리에 광고가 끼어듭니다.
+      expect(controller.page, (start + 1).toDouble());
+      expect(find.textContaining('대형 자유형 배너'), findsOneWidget);
+      expect(find.text('5초 후 건너뛰기'), findsOneWidget);
+    });
+
+    testWidgets('못 미쳐 돌아오면 광고는 끼어들지 않는다', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      final w = pageWidth(tester);
+      await tester.drag(find.byType(PageView), Offset(-w * 0.15, 0));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('대형 자유형 배너'), findsNothing);
+      // 다시 제대로 넘기면 그때 끼어듭니다.
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('대형 자유형 배너'), findsOneWidget);
+    });
+
+    testWidgets('뒤로 넘길 때도 같은 규칙으로 광고가 끼어든다', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 7; i++) {
+        await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(find.text('5초 후 건너뛰기'), findsNothing);
+      }
+      await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('5초 후 건너뛰기'), findsOneWidget);
+    });
+
+    testWidgets('광고는 5초가 지나기 전에는 어느 쪽으로도 넘길 수 없다', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      final controller = tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!;
+      final w = pageWidth(tester);
+      for (var i = 0; i < 2; i++) {
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+        await tester.pumpAndSettle();
+      }
+      final adPage = controller.page!;
+      expect(find.text('5초 후 건너뛰기'), findsOneWidget);
+
+      Future<void> tryMove() async {
+        await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.drag(find.byType(PageView), Offset(-w * 0.5, 0));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.drag(find.byType(PageView), Offset(w * 0.5, 0));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      await tryMove();
+      expect(controller.page, adPage);
+      expect(find.textContaining('초 후 건너뛰기'), findsOneWidget);
+      await tester.tap(find.textContaining('초 후 건너뛰기'));
+      await tester.pump();
+      expect(controller.page, adPage);
+
+      // 5초가 지나면 풀립니다.
+      await tester.pump(const Duration(seconds: adSkipSeconds));
+      await tester.pumpAndSettle();
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(controller.page, adPage + 1);
     });
   });
 
@@ -736,13 +817,12 @@ void main() {
     expect(dailyQuestions[1].accepts('당'), isFalse);
   });
 
-  test('광고 카드는 세 번째와 이후 9장마다 들어간다', () {
-    final slides = shortsSlides(30);
-    final ads = [
-      for (var i = 0; i < slides.length; i++)
-        if (slides[i] == null) i,
+  test('광고는 세 번째 카드 앞과 이후 9장마다 차례가 온다', () {
+    final due = [
+      for (var k = -10; k < 25; k++)
+        if (shortsAdDue(k)) k,
     ];
-    expect(ads, [2, 12, 22, 32]);
+    expect(due, [-7, 2, 11, 20]);
   });
 
   testWidgets('홈: 오늘의 퀴즈가 없고, 화제는 포스터 카드, 좋아요는 3개씩 넘긴다', (tester) async {

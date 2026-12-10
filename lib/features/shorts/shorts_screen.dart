@@ -27,25 +27,37 @@ const shortsSnapThreshold = 0.28;
 class SnapPagePhysics extends ScrollPhysics {
   const SnapPagePhysics({
     required this.origin,
+    required this.current,
     required this.locked,
+    required this.onSettle,
     super.parent,
   });
 
   /// 지금 자리 잡은 페이지 번호(드래그를 시작한 카드).
   final int Function() origin;
 
+  /// 화면에 보이는 페이지 번호. 잠겼을 때는 이 페이지에 머뭅니다.
+  final int Function() current;
+
   /// 참이면 손으로 넘길 수 없습니다(광고 대기 중).
   final bool Function() locked;
+
+  /// 손을 뗀 뒤 [from]에서 [target]으로 넘기기로 확정된 순간에 불립니다.
+  final void Function(int from, int target) onSettle;
 
   @override
   SnapPagePhysics applyTo(ScrollPhysics? ancestor) => SnapPagePhysics(
     origin: origin,
+    current: current,
     locked: locked,
+    onSettle: onSettle,
     parent: buildParent(ancestor),
   );
 
+  // 드래그 가능 여부는 한 번만 정해져 바뀌지 않으므로, 잠금은 움직임 자체를 0으로 막습니다.
   @override
-  bool shouldAcceptUserOffset(ScrollMetrics position) => !locked();
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) =>
+      locked() ? 0.0 : super.applyPhysicsToUserOffset(position, offset);
 
   @override
   double get minFlingVelocity => kMinFlingVelocity;
@@ -63,14 +75,20 @@ class SnapPagePhysics extends ScrollPhysics {
     final page = position.pixels / extent;
     final moved = page - from;
     var target = from;
-    if (velocity >= minFlingVelocity) {
-      target = from + 1;
-    } else if (velocity <= -minFlingVelocity) {
-      target = from - 1;
-    } else if (moved >= shortsSnapThreshold) {
-      target = from + 1;
-    } else if (moved <= -shortsSnapThreshold) {
-      target = from - 1;
+    if (locked()) {
+      // 광고 대기 중에는 속도와 상관없이 광고 카드에 머뭅니다.
+      target = current();
+    } else {
+      if (velocity >= minFlingVelocity) {
+        target = from + 1;
+      } else if (velocity <= -minFlingVelocity) {
+        target = from - 1;
+      } else if (moved >= shortsSnapThreshold) {
+        target = from + 1;
+      } else if (moved <= -shortsSnapThreshold) {
+        target = from - 1;
+      }
+      if (target != from) onSettle(from, target);
     }
     final end = target * extent;
     if ((end - position.pixels).abs() < toleranceFor(position).distance &&
@@ -90,19 +108,19 @@ class SnapPagePhysics extends ScrollPhysics {
   bool get allowImplicitScrolling => false;
 }
 
-/// 넘겨 보는 항목. null은 광고 카드입니다.
-///
-/// 디자인대로 세 번째에 광고를 넣고, 이후에는 카드 9장마다 넣습니다.
-List<int?> shortsSlides(int cardCount) {
-  final slides = <int?>[];
-  for (var i = 0; i < cardCount; i++) {
-    if (i == 2 || (i > 2 && (i - 2) % 9 == 0)) slides.add(null);
-    slides.add(i);
-  }
-  return slides;
+/// 카드 번호 [k] 앞에 광고가 들어갈 차례인지. 세 번째 카드 앞, 이후 9장마다입니다.
+bool shortsAdDue(int k) => k == 2 || (k - 2) % 9 == 0;
+
+/// 넘겨 보는 한 칸. [card]는 카드의 순번(끝없이 이어지므로 음수도 가능),
+/// [ad]는 그 순번 카드 앞에 끼어든 광고입니다.
+class _Entry {
+  const _Entry.card(this.n) : isAd = false;
+  const _Entry.ad(this.n) : isAd = true;
+  final int n;
+  final bool isAd;
 }
 
-/// 이미 5초를 기다린 광고 카드 자리(slot) 번호. 다시 돌아와도 또 기다리지 않게 합니다.
+/// 이미 5초를 기다린 광고(그 앞 카드 순번)의 번호. 다시 돌아와도 또 기다리지 않게 합니다.
 /// 피드를 새로 받으면 광고도 새로 시작합니다.
 final watchedAdsProvider = Provider<Set<int>>((ref) => <int>{});
 
@@ -174,27 +192,86 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   /// 카드 양옆에 이웃 카드가 6px씩 보이도록, 페이지 폭을 (화면 − 18)로 잡습니다.
   /// 카드는 페이지 안쪽 3px 여백을 두어 화면 가장자리에서 12px 떨어집니다.
   late final _pages = PageController(
-    initialPage: _start,
+    initialPage: _origin0,
     viewportFraction:
         (MediaQuery.sizeOf(context).width - 18) /
         MediaQuery.sizeOf(context).width,
   );
 
-  /// 값은 `widget.cards`의 번호이고, null은 광고 카드입니다.
-  late final _slides = shortsSlides(widget.cards.length);
+  /// 넘기기로 확정되는 순간 끼어든 광고들(그 앞 카드 순번). 미리 자리를 잡아 두지 않습니다.
+  final _positiveAds = <int>[]; // 오름차순
+  final _nonPositiveAds = <int>[]; // 내림차순
   late final _watchedAds = ref.read(watchedAdsProvider);
 
-  /// 처음에는 한가운데쯤에서 시작해, 앞으로도 뒤로도 끝없이 넘길 수 있습니다.
-  /// 화면 번호(page)를 자리(slot)로 바꾸는 것은 [_slotOf]입니다.
-  late final _start = _slides.length * 1000;
-  late var _page = _start;
+  /// 순번 0인 카드가 놓인 페이지. 광고가 끼어들면 보던 카드가 제자리에 있도록 옮깁니다.
+  /// 앞으로도 뒤로도 끝없이 넘길 수 있게 한참 가운데에서 시작합니다.
+  var _origin0 = 100000;
+  late var _page = _origin0;
 
   /// 손으로 넘기기 시작한 순간의 페이지. 스냅은 이 카드를 기준으로 얼마나 넘겼는지 봅니다.
-  late var _dragOrigin = _start;
+  late var _dragOrigin = _origin0;
   var _folded = false;
 
   var _countdown = 0;
+  int? _countingAd;
   Timer? _timer;
+
+  /// [page]에 놓인 것.
+  _Entry _entryAt(int page) {
+    final d = page - _origin0;
+    var n = 0;
+    if (d >= 0) {
+      for (final j in _positiveAds) {
+        final adPage = _origin0 + j + n;
+        if (page == adPage) return _Entry.ad(j);
+        if (page < adPage) break;
+        n++;
+      }
+      return _Entry.card(d - n);
+    }
+    for (final j in _nonPositiveAds) {
+      final adPage = _origin0 + j - n - 1;
+      if (page == adPage) return _Entry.ad(j);
+      if (page > adPage) break;
+      n++;
+    }
+    return _Entry.card(d + n);
+  }
+
+  /// 순번 [k] 카드가 놓인 페이지.
+  int _pageOfCard(int k) => k >= 0
+      ? _origin0 + k + _positiveAds.where((j) => j <= k).length
+      : _origin0 + k - _nonPositiveAds.where((j) => j > k).length;
+
+  TriviaCard _cardOf(int n) => widget.cards[n % widget.cards.length];
+
+  /// 넘기기로 확정된 순간, 도착할 자리가 광고 차례인 카드이면 그 자리에 광고를 끼웁니다.
+  /// 다음(또는 이전) 카드는 광고 뒤로 한 칸 밀리고, 보던 카드는 제자리에 있습니다.
+  void _onSettle(int from, int target) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final here = _entryAt(from);
+      final dest = _entryAt(target);
+      if (here.isAd || dest.isAd) return;
+      // 앞으로 가면 도착할 카드 앞에, 뒤로 가면 보던 카드 앞에 광고가 들어갑니다.
+      final j = target > from ? dest.n : here.n;
+      if (!shortsAdDue(j)) return;
+      setState(() {
+        if (j > 0) {
+          _positiveAds
+            ..add(j)
+            ..sort();
+        } else {
+          _nonPositiveAds
+            ..add(j)
+            ..sort((x, y) => y.compareTo(x));
+        }
+        _origin0 += from - _pageOfCard(here.n);
+      });
+      // 반쯤 넘어간 카드가 이미 현재 페이지로 잡혔어도 광고 대기를 시작합니다.
+      _enter(_page);
+    });
+  }
 
   @override
   void initState() {
@@ -209,32 +286,38 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
     super.dispose();
   }
 
-  /// 화면 번호에 해당하는 [_slides]의 자리.
-  int _slotOf(int page) => page % _slides.length;
-
   void _record(int page) {
-    final id = _slides[_slotOf(page)];
-    if (mounted && id != null) {
-      final card = widget.cards[id];
+    final e = _entryAt(page);
+    if (mounted && !e.isAd) {
+      final card = _cardOf(e.n);
       ref.read(viewedProvider.notifier).record(card.id);
       ref.read(cardApiProvider).markViewed(card.id);
     }
   }
 
   void _onPage(int page) {
+    _page = page;
+    _enter(page);
+  }
+
+  /// [page]에 들어섰을 때 광고라면 5초 대기를 시작합니다.
+  void _enter(int page) {
+    final e = _entryAt(page);
+    if (e.isAd && _countingAd == e.n && _countdown > 0) return;
     _timer?.cancel();
-    final slot = _slotOf(page);
-    final lockedAd = _slides[slot] == null && !_watchedAds.contains(slot);
+    _countingAd = null;
+    final lockedAd = e.isAd && !_watchedAds.contains(e.n);
     setState(() {
       _page = page;
       _countdown = lockedAd ? adSkipSeconds : 0;
     });
     if (lockedAd) {
+      _countingAd = e.n;
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
         setState(() => _countdown--);
         if (_countdown <= 0) {
           // 다 기다렸으면 넘기지 않고 지나가도 다시 기다리지 않습니다.
-          _watchedAds.add(slot);
+          _watchedAds.add(e.n);
           timer.cancel();
         }
       });
@@ -243,7 +326,8 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   }
 
   void _skip() {
-    _watchedAds.add(_slotOf(_page));
+    final e = _entryAt(_page);
+    if (e.isAd) _watchedAds.add(e.n);
     _pages.nextPage(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOut,
@@ -252,7 +336,8 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
 
   @override
   Widget build(BuildContext context) {
-    final cardId = _slides[_slotOf(_page)];
+    final entry = _entryAt(_page);
+    final cardId = entry.isAd ? null : entry.n;
     return Scaffold(
       backgroundColor: AppColors.feedBackground,
       body: SafeArea(
@@ -275,7 +360,7 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
     );
   }
 
-  Widget _pager(int? cardId) {
+  Widget _pager(int? cardN) {
     return Stack(
       children: [
         RefreshIndicator(
@@ -294,32 +379,29 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
               // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
               physics: SnapPagePhysics(
                 origin: () => _dragOrigin,
+                current: () => _page,
                 locked: () => _countdown > 0,
+                onSettle: _onSettle,
               ),
               // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
               onPageChanged: _onPage,
               itemBuilder: (context, i) {
-                final id = _slides[_slotOf(i)];
+                final e = _entryAt(i);
                 return _PageFlip(
                   controller: _pages,
                   index: i,
                   fallback: _page,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
-                    child: id == null
-                        ? _AdPeekMask(
-                            controller: _pages,
-                            index: i,
-                            fallback: _page,
-                            child: _AdCard(
-                              countdown: i == _page ? _countdown : 0,
-                              onSkip: _skip,
-                            ),
+                    child: e.isAd
+                        ? _AdCard(
+                            countdown: i == _page ? _countdown : 0,
+                            onSkip: _skip,
                           )
                         : ShortCard(
-                            card: widget.cards[id],
+                            card: _cardOf(e.n),
                             onSources: () =>
-                                showSourceSheet(context, widget.cards[id]),
+                                showSourceSheet(context, _cardOf(e.n)),
                           ),
                   ),
                 );
@@ -327,12 +409,12 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
             ),
           ),
         ),
-        if (cardId != null)
+        if (cardN != null)
           Positioned(
             right: 28,
             bottom: 82,
             child: _Rail(
-              card: widget.cards[cardId],
+              card: _cardOf(cardN),
               folded: _folded,
               onFold: () => setState(() => _folded = !_folded),
             ),
@@ -387,44 +469,6 @@ class _PageFlip extends StatelessWidget {
               1.0,
             ),
           child: child,
-        );
-      },
-    );
-  }
-}
-
-/// 넘기는 도중에 옆으로 보이는 광고 카드를 가립니다. 광고는 카드가 제자리에 완전히
-/// 자리 잡은 뒤에야 보여서, 반쯤 넘겨 보고 광고를 피하는 일이 없습니다.
-class _AdPeekMask extends StatelessWidget {
-  const _AdPeekMask({
-    required this.controller,
-    required this.index,
-    required this.fallback,
-    required this.child,
-  });
-
-  final PageController controller;
-  final int index;
-  final int fallback;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      child: child,
-      builder: (context, child) {
-        final page = controller.hasClients && controller.position.haveDimensions
-            ? controller.page ?? fallback.toDouble()
-            : fallback.toDouble();
-        if ((page - index).abs() < 0.01) return child!;
-        return DecoratedBox(
-          key: const ValueKey('ad-peek-mask'),
-          decoration: BoxDecoration(
-            color: AppColors.feedBackground,
-            borderRadius: BorderRadius.circular(AppDimens.shortsCardRadius),
-          ),
-          child: const SizedBox.expand(),
         );
       },
     );
