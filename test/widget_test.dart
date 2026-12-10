@@ -92,7 +92,8 @@ void main() {
     await tester.tap(tab('홈'));
     await tester.pumpAndSettle();
     expect(appBarTitle('SnapWit'), findsOneWidget);
-    expect(tester.getSize(find.byType(NavigationBar)).height, 56);
+    // 위 테두리 1px + 탭 55 = 총 높이 56.
+    expect(tester.getSize(find.byType(NavigationBar)).height, 55);
   });
 
   for (final size in const [Size(390, 844), Size(360, 640)]) {
@@ -645,7 +646,8 @@ void main() {
     expect(find.text('본문 그림 설명'), findsOneWidget);
     expect(find.text('없는 그림'), findsNothing);
     expect(find.text('사진: 김작가 · CC0'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('사진 출처 2'), 300);
+    await tester.scrollUntilVisible(find.text('사진 출처'), 300);
+    expect(find.text('사진 2'), findsOneWidget);
     expect(find.text('사진: 홍길동'), findsWidgets);
   });
 

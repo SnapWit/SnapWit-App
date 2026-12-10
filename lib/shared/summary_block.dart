@@ -3,14 +3,11 @@ import 'package:flutter/material.dart';
 import 'widgets.dart';
 
 /// 3줄 요약: 흰 카드(모서리 14, 테두리, 그림자), 위쪽 민트 알약 라벨, 줄 사이 선.
-/// 상세와 숏츠가 같은 컴포넌트이고 [compact]만 글자가 작습니다. 번호·점은 쓰지 않습니다.
+/// 상세와 숏츠가 같은 컴포넌트(글자 크기·색도 같음). 번호·점은 쓰지 않습니다.
 class SummaryBlock extends StatelessWidget {
-  const SummaryBlock(this.lines, {super.key, this.compact = false});
+  const SummaryBlock(this.lines, {super.key});
 
   final List<String> lines;
-  final bool compact;
-
-  static const _compactTextColor = Color(0xFF4A5F65);
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +18,7 @@ class SummaryBlock extends StatelessWidget {
         color: AppColors.card,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
-        boxShadow: AppShadows.card,
+        boxShadow: AppShadows.cardStrong,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,7 +34,7 @@ class SummaryBlock extends StatelessWidget {
             child: Text(
               '3줄 요약',
               style: ts(
-                compact ? 9.5 : 10.5,
+                10.5,
                 weight: FontWeight.w800,
                 color: AppColors.mintDark,
                 height: 1,
@@ -52,9 +49,9 @@ class SummaryBlock extends StatelessWidget {
               child: Text(
                 line,
                 style: ts(
-                  compact ? 12 : 13,
+                  13,
                   weight: FontWeight.w500,
-                  color: compact ? _compactTextColor : AppColors.ink,
+                  color: AppColors.ink,
                   height: 1.55,
                 ),
               ),

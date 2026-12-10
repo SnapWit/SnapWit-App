@@ -369,23 +369,42 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
       backgroundColor: AppColors.feedBackground,
       body: SafeArea(
         bottom: false,
-        child: Column(
+        child: Stack(
           children: [
-            // 검색창은 항상 보입니다.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.push(Routes.search),
-                child: SearchPill(onTap: () {}),
+            Positioned.fill(top: _searchBarHeight, child: _pager(cardId)),
+            // 검색창은 항상 보입니다. 흰 상단 바(높이 69) 안에 있고 그림자가 아래 회색 영역 위로 드리웁니다.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                height: _searchBarHeight,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: const BoxDecoration(
+                  color: AppColors.card,
+                  boxShadow: AppShadows.bar,
+                ),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.push(Routes.search),
+                  child: SearchPill(
+                    onTap: () {},
+                    borderWidth: 1,
+                    shadow: AppShadows.softChip,
+                  ),
+                ),
               ),
             ),
-            Expanded(child: _pager(cardId)),
           ],
         ),
       ),
     );
   }
+
+  static const _searchBarHeight = 69.0;
 
   Widget _pager(int? cardN) {
     return Stack(
@@ -554,17 +573,17 @@ class _AdCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   child: InkWell(
                     onTap: ready ? onSkip : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        ready ? '건너뛰기' : '$countdown초 후 건너뛰기',
-                        style: ts(
-                          13,
-                          weight: FontWeight.w700,
-                          color: ready ? Colors.white : AppColors.meta,
+                    child: SizedBox(
+                      width: 115,
+                      height: 34,
+                      child: Center(
+                        child: Text(
+                          ready ? '건너뛰기' : '$countdown초 후 건너뛰기',
+                          style: ts(
+                            13,
+                            weight: FontWeight.w700,
+                            color: ready ? Colors.white : AppColors.meta,
+                          ),
                         ),
                       ),
                     ),

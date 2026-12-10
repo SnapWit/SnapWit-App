@@ -84,7 +84,7 @@ abstract final class _Style {
 
   // 숏츠(compact)는 본문 15, 소제목 16으로 조금 작게 씁니다.
   static TextStyle paragraph(bool compact) => compact
-      ? ts(15, color: AppColors.bodyText, height: 1.75, spacing: -0.15)
+      ? ts(15, color: const Color(0xFF243B41), height: 1.75, spacing: -0.15)
       : ts(16, color: const Color(0xFF243B41), height: 1.75, spacing: -0.16);
 
   static TextStyle lead() =>
@@ -189,7 +189,7 @@ class MarkdownBody extends StatelessWidget {
             top: compact ? 20 : 24,
             bottom: compact ? 10 : 8,
           ),
-          padding: const EdgeInsets.only(left: 10),
+          padding: EdgeInsets.only(left: compact ? 9 : 10),
           decoration: const BoxDecoration(
             border: Border(left: BorderSide(color: AppColors.mint, width: 4)),
           ),

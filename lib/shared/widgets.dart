@@ -258,23 +258,26 @@ class Inset extends StatelessWidget {
 
 /// 조회수, 좋아요 같은 작은 숫자.
 class Stat extends StatelessWidget {
-  const Stat(this.icon, this.label, {super.key});
+  const Stat(this.icon, this.label, {super.key, this.iconSize = 11});
 
-  Stat.views(int n, {super.key}) : icon = AppIcons.eye, label = compactCount(n);
+  Stat.views(int n, {super.key, this.iconSize = 11})
+    : icon = AppIcons.eye,
+      label = compactCount(n);
 
-  Stat.likes(int n, {super.key})
+  Stat.likes(int n, {super.key, this.iconSize = 11})
     : icon = AppIcons.heartF,
       label = compactCount(n);
 
   final IconPath icon;
   final String label;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AppIcon(icon, size: 11, color: AppColors.meta),
+        AppIcon(icon, size: iconSize, color: AppColors.meta),
         const SizedBox(width: 2),
         Text(label, style: ts(9.5, color: AppColors.meta)),
       ],
@@ -626,7 +629,7 @@ class AdSlot extends StatelessWidget {
   /// 카드 상세 맨 아래에 고정되는 작은 배너 320×50.
   const AdSlot.small({super.key})
     : label = '광고 · 작은 배너 320×50',
-      height = 56,
+      height = 50,
       maxWidth = 338,
       note = null;
 
