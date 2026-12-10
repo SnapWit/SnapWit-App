@@ -9,6 +9,9 @@ import 'package:http/testing.dart';
 import 'package:snapwit/data/api/api_client.dart';
 import 'package:snapwit/data/api/auth_service.dart';
 import 'package:snapwit/data/sample_data.dart';
+
+import 'fake_data.dart';
+
 import 'package:snapwit/shared/card_image.dart';
 import 'package:snapwit/state/api_providers.dart';
 
@@ -112,12 +115,16 @@ http.Client fakeHttp({
         'question': q.text,
         'myAnswer': answer,
         'correct': correct,
+        'cardId': null,
+        'correctAnswer': q.answer,
+        'explanation': q.explanation,
         'solvedAt': DateTime.now().toUtc().toIso8601String(),
       });
       return json({
         'correct': correct,
         'correctAnswer': q.answer,
         'explanation': q.explanation,
+        'cardId': null,
         'solved': solvedQuizzes.length,
         'limit': 5 + (rewarded ? 10 : 0),
       });

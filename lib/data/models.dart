@@ -268,13 +268,17 @@ class Question {
   String get answer => answers.isEmpty ? '' : answers.first;
 
   /// 서버가 채점해 정답과 해설을 알려 준 뒤의 문제.
-  Question graded(String correctAnswer, String? explanation) => Question(
+  Question graded(
+    String correctAnswer,
+    String? explanation, {
+    String? cardId,
+  }) => Question(
     id: id,
     title: title,
     text: text,
     answers: [correctAnswer],
     explanation: explanation ?? '',
-    cardId: cardId,
+    cardId: cardId ?? this.cardId,
     isOx: isOx,
   );
 

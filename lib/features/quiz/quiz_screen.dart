@@ -54,7 +54,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final quiz = ref.watch(quizProvider);
-    if (quiz.loading) {
+    if (!quiz.loaded && !quiz.loading && !quiz.failed) {
+      // 처음 열 때(또는 로그인·로그아웃으로 비워진 뒤) 오늘의 문제를 받습니다.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(quizProvider.notifier).load();
+      });
+    }
+    if (!quiz.loaded && !quiz.failed) {
       return const Scaffold(body: Loading());
     }
     if (quiz.failed) {

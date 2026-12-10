@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/api/api_client.dart';
 import '../data/card_registry.dart';
+import '../data/api/me_api.dart' show SourcePref;
 import '../data/models.dart';
 import '../data/sample_data.dart';
 import 'api_providers.dart';
@@ -331,8 +332,7 @@ class SolvedNotifier extends Notifier<List<SolvedEntry>> {
 
   bool get _loggedIn => ref.read(sessionProvider).loggedIn;
 
-  /// 서버가 채점해 저장한 푼 문제를 가져옵니다.
-  /// 서버는 아직 정답과 해설을 함께 주지 않아, 가져온 기록에는 그 칸이 비어 있습니다.
+  /// 서버가 채점해 저장한 푼 문제(정답과 해설 포함)를 가져옵니다.
   Future<void> load() async {
     try {
       final items = await ref.read(meApiProvider).attempts();
@@ -345,8 +345,9 @@ class SolvedNotifier extends Notifier<List<SolvedEntry>> {
               id: a.quizId,
               title: a.shortTitle,
               text: a.question,
-              answers: const [],
-              explanation: '',
+              answers: [?a.correctAnswer],
+              explanation: a.explanation ?? '',
+              cardId: a.cardId,
               isOx: a.myAnswer == 'O' || a.myAnswer == 'X',
             ),
             a.myAnswer,
@@ -477,8 +478,9 @@ class SourcesNotifier extends Notifier<Sources> {
   Future<void> load() async {
     try {
       final api = ref.read(meApiProvider);
+      // 출처 목록은 손님도 받을 수 있고, 내 필수·권유 설정은 로그인했을 때만 있습니다.
       final sites = await api.sources();
-      final prefs = await api.sourcePrefs();
+      final prefs = _loggedIn ? await api.sourcePrefs() : const <SourcePref>[];
       if (!ref.mounted) return;
       _ids
         ..clear()
@@ -486,13 +488,15 @@ class SourcesNotifier extends Notifier<Sources> {
       final byId = {for (final s in sites) s.id: s.domain};
       state = Sources(
         [for (final s in sites) SourceSite(s.name, s.domain)],
-        {
-          for (final p in prefs)
-            if (byId[p.sourceId] != null)
-              byId[p.sourceId]!: p.required
-                  ? SourceZone.required
-                  : SourceZone.recommended,
-        },
+        _loggedIn
+            ? {
+                for (final p in prefs)
+                  if (byId[p.sourceId] != null)
+                    byId[p.sourceId]!: p.required
+                        ? SourceZone.required
+                        : SourceZone.recommended,
+              }
+            : state.zones,
       );
     } catch (_) {
       // 다음에 다시 가져옵니다.
@@ -644,60 +648,53 @@ final recentSearchProvider =
       RecentSearchNotifier.new,
     );
 
-/// 하루 퀴즈 진행. 로그인했으면 서버의 오늘 문제를 풀고 서버가 채점합니다(하루 5문제,
-/// 광고를 보면 10문제 더). 손님은 서버가 정답을 주지 않아 이 기기의 연습 문제를 풉니다.
+/// 하루 퀴즈 진행. 서버의 오늘 문제를 풀고 서버가 채점합니다(하루 5문제, 광고를 보면 10문제 더).
+/// 손님도 풀고 채점을 받지만, 기록과 하루 횟수는 로그인한 사용자만 쌓입니다.
 class Quiz {
   const Quiz({
+    this.questions = const [],
     this.answers = const [],
     this.verdicts = const [],
     this.bonus = false,
-    this.remote,
+    this.loaded = false,
     this.loading = false,
     this.failed = false,
   });
 
+  /// 서버가 준 오늘의 남은 문제. 채점이 끝난 문제에는 정답과 해설이 채워집니다.
+  final List<Question> questions;
   final List<String> answers;
 
   /// 서버가 채점한 결과(문제 순서대로).
   final List<bool> verdicts;
   final bool bonus;
-
-  /// 서버가 준 오늘의 남은 문제. null이면 이 기기의 연습 문제입니다.
-  final List<Question>? remote;
+  final bool loaded;
   final bool loading;
   final bool failed;
 
-  List<Question> get questions =>
-      remote ?? [...dailyQuestions, if (bonus) ...bonusQuestions];
-
-  /// 지금 묶음(기본 5개 또는 추가 10개)의 시작 번호.
-  int get roundStart => remote != null || !bonus ? 0 : dailyQuestions.length;
-  int get roundLength => questions.length - roundStart;
+  int get roundStart => 0;
+  int get roundLength => questions.length;
   bool get finished => answers.length >= questions.length;
-  int get dailyDone => answers.length.clamp(0, dailyQuestions.length);
 
-  bool correctAt(int index) => index < verdicts.length
-      ? verdicts[index]
-      : questions[index].accepts(answers[index]);
+  bool correctAt(int index) => verdicts[index];
 }
 
 class QuizNotifier extends Notifier<Quiz> {
   @override
   Quiz build() => const Quiz();
 
-  /// 서버에서 오늘의 문제를 받습니다. 손님이면 이 기기의 연습 문제로 돌아갑니다.
+  bool get _loggedIn => ref.read(sessionProvider).loggedIn;
+
+  /// 서버에서 오늘의 문제를 받습니다.
   Future<void> load() async {
-    if (!ref.read(sessionProvider).loggedIn) {
-      state = const Quiz();
-      return;
-    }
     state = const Quiz(loading: true);
     try {
       final today = await ref.read(meApiProvider).quizToday();
       if (!ref.mounted) return;
       state = Quiz(
+        loaded: true,
         bonus: today.rewardClaimed,
-        remote: [
+        questions: [
           for (final q in today.quizzes)
             Question(
               id: q.id,
@@ -720,23 +717,27 @@ class QuizNotifier extends Notifier<Quiz> {
   Future<String?> answer(String value) async {
     if (state.finished) return null;
     final index = state.answers.length;
-    final remote = state.remote;
-    if (remote == null) {
-      ref.read(solvedProvider.notifier).record(state.questions[index], value);
-      state = Quiz(answers: [...state.answers, value], bonus: state.bonus);
-      return null;
-    }
+    final question = state.questions[index];
     try {
-      final r = await ref.read(meApiProvider).attempt(remote[index].id!, value);
-      final graded = [...remote]
-        ..[index] = remote[index].graded(r.correctAnswer, r.explanation);
+      final api = ref.read(meApiProvider);
+      final r = _loggedIn
+          ? await api.attempt(question.id!, value)
+          : await api.check(question.id!, value);
+      if (!ref.mounted) return null;
+      final graded = [...state.questions]
+        ..[index] = question.graded(
+          r.correctAnswer,
+          r.explanation,
+          cardId: r.cardId,
+        );
       state = Quiz(
-        remote: graded,
+        loaded: true,
+        questions: graded,
         answers: [...state.answers, value],
         verdicts: [...state.verdicts, r.correct],
         bonus: state.bonus,
       );
-      unawaited(ref.read(solvedProvider.notifier).load());
+      if (_loggedIn) unawaited(ref.read(solvedProvider.notifier).load());
       return null;
     } catch (e) {
       return _messageOf(e);
@@ -745,10 +746,7 @@ class QuizNotifier extends Notifier<Quiz> {
 
   /// 보상형 광고를 본 뒤 10문제를 더 엽니다. 열었으면 null, 못 열었으면 이유.
   Future<String?> unlockBonus() async {
-    if (state.remote == null) {
-      state = Quiz(answers: state.answers, bonus: true);
-      return null;
-    }
+    if (!_loggedIn) return '로그인하면 10문제를 더 풀 수 있어요';
     try {
       await ref.read(meApiProvider).claimReward();
     } catch (e) {
@@ -758,9 +756,7 @@ class QuizNotifier extends Notifier<Quiz> {
     return null;
   }
 
-  void reset() => state = const Quiz();
-
-  /// 로그아웃할 때 서버 문제를 버립니다.
+  /// 로그아웃할 때 서버 문제를 버립니다. 다음에 퀴즈를 열면 다시 받습니다.
   void forget() => state = const Quiz();
 }
 

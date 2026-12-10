@@ -42,11 +42,20 @@ class AttemptResult {
     required this.correct,
     required this.correctAnswer,
     required this.explanation,
+    this.cardId,
   });
+
+  factory AttemptResult.fromJson(Map<String, dynamic> j) => AttemptResult(
+    correct: j['correct'] == true,
+    correctAnswer: '${j['correctAnswer']}',
+    explanation: j['explanation'] as String?,
+    cardId: j['cardId'] as String?,
+  );
 
   final bool correct;
   final String correctAnswer;
   final String? explanation;
+  final String? cardId;
 }
 
 class AttemptItem {
@@ -58,6 +67,9 @@ class AttemptItem {
     required this.myAnswer,
     required this.correct,
     required this.solvedAt,
+    this.cardId,
+    this.correctAnswer,
+    this.explanation,
   });
 
   final String id;
@@ -67,6 +79,9 @@ class AttemptItem {
   final String myAnswer;
   final bool correct;
   final DateTime solvedAt;
+  final String? cardId;
+  final String? correctAnswer;
+  final String? explanation;
 }
 
 class HistoryItem {
@@ -150,11 +165,19 @@ class MeApi {
     final j = _map(
       await _api.post('/quiz/$quizId/attempt', body: {'answer': answer}),
     );
-    return AttemptResult(
-      correct: j['correct'] == true,
-      correctAnswer: '${j['correctAnswer']}',
-      explanation: j['explanation'] as String?,
+    return AttemptResult.fromJson(j);
+  }
+
+  /// 손님용 채점: 로그인 없이 정답을 확인합니다. 기록과 하루 횟수는 쌓이지 않습니다.
+  Future<AttemptResult> check(String quizId, String answer) async {
+    final j = _map(
+      await _api.post(
+        '/quiz/$quizId/check',
+        body: {'answer': answer},
+        auth: false,
+      ),
     );
+    return AttemptResult.fromJson(j);
   }
 
   /// 보상형 광고를 본 뒤 하루 한 번 10문제를 더 엽니다.
@@ -173,6 +196,9 @@ class MeApi {
           myAnswer: '${a['myAnswer']}',
           correct: a['correct'] == true,
           solvedAt: DateTime.parse('${a['solvedAt']}').toLocal(),
+          cardId: a['cardId'] as String?,
+          correctAnswer: a['correctAnswer'] as String?,
+          explanation: a['explanation'] as String?,
         ),
     ];
   }
