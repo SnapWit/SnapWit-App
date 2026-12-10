@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../app/routes.dart';
 import '../../data/models.dart';
 import '../../shared/card_actions.dart';
 import '../../shared/load_failed.dart';
@@ -78,7 +80,17 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        titleSpacing: 14,
+        // 왼쪽 끝 닫기(X): 44×44, 앱바 왼쪽 padding 6. 누르면 홈 탭으로 갑니다.
+        leadingWidth: 50,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 6),
+          child: BarButton(
+            AppIcons.x,
+            label: '닫기',
+            onTap: () => context.go(Routes.home),
+          ),
+        ),
+        titleSpacing: 4,
         title: Row(
           children: [
             for (var i = 0; i < quiz.roundLength; i++) ...[
@@ -101,8 +113,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             Pill(
               '$label ${showResult ? quiz.roundLength : inRound + 1}'
               '/${quiz.roundLength}',
-              background: AppColors.soft,
-              color: AppColors.ink,
+              background: AppColors.mintBackground,
+              color: AppColors.mintDark,
+              borderColor: AppColors.mintLine,
               size: 11.5,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             ),

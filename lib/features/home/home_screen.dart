@@ -72,8 +72,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        // 홈 앱바는 아래 테두리 없이 그림자만 씁니다.
-        shape: const Border(),
         title: const AppLogo(),
         actions: [
           const _Streak(),
