@@ -239,6 +239,8 @@ class _PhotoSourceRow extends StatelessWidget {
                 children: [
                   Text(
                     credit.author == null ? '사진 원본' : '사진: ${credit.author}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: ts(13, weight: FontWeight.w700),
                   ),
                   if (credit.license != null)

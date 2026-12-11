@@ -986,4 +986,18 @@ void main() {
     expect(find.bySemanticsLabel('버튼 접기'), findsNothing);
     expect(find.bySemanticsLabel('좋아요'), findsNothing);
   });
+
+  for (final c in [(320.0, 1.0), (360.0, 1.3), (390.0, 1.0)]) {
+    testWidgets('홈은 폭 ${c.$1}·글자 ${c.$2}배에서도 넘치지 않는다', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = c.$2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester, size: Size(c.$1, 844));
+      // 오버플로는 테스트에서 예외로 기록된다.
+      expect(tester.takeException(), isNull);
+      // 맨 위 추천 카드 제목은 한 줄로 줄여 보여 준다.
+      final title = tester.widget<Text>(find.text(keepAll(titleOf(0))).first);
+      expect(title.maxLines, 1);
+      expect(title.overflow, TextOverflow.ellipsis);
+    });
+  }
 }

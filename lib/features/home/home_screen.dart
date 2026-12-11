@@ -261,6 +261,8 @@ class _Recommended extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         keepAll(c.title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: ts(
                           20,
                           weight: FontWeight.w800,

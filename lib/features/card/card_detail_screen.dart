@@ -287,6 +287,8 @@ class _PhotoRow extends StatelessWidget {
                           credit.author == null
                               ? '사진 원본'
                               : '사진: ${credit.author}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: linkStyle(13, FontWeight.w700),
                         ),
                       ),
