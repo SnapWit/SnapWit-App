@@ -161,18 +161,21 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
                     ),
                   ),
                 ),
-              // 사진의 출처는 글 출처와 따로 보여 줍니다.
+              // 사진의 출처는 글 출처와 따로 보여 줍니다(캔버스 `.sgrp`, `.src` + `.thumb`).
               if (hasPhoto) ...[
-                const SizedBox(height: 8),
-                if (shown.imageUrl != null && shown.imageCredit != null) ...[
-                  Text('대표 사진', style: ts(11, color: AppColors.secondary)),
-                  CardImageCredit(shown.imageCredit!),
-                ],
-                if (shown.images.any((i) => i.credit != null)) ...[
-                  Text('본문 사진', style: ts(11, color: AppColors.secondary)),
-                  for (final i in shown.images)
-                    if (i.credit != null) CardImageCredit(i.credit!),
-                ],
+                const SizedBox(height: 12),
+                Text(
+                  '사진 출처',
+                  style: ts(
+                    11,
+                    weight: FontWeight.w700,
+                    color: AppColors.secondary,
+                  ),
+                ),
+                if (shown.imageUrl != null && shown.imageCredit != null)
+                  _PhotoSourceRow(shown.imageCredit!, shown.imageUrl),
+                for (final i in shown.images)
+                  if (i.credit != null) _PhotoSourceRow(i.credit!, i.url),
               ],
               const SizedBox(height: 12),
               Text(
@@ -207,4 +210,54 @@ Future<void> showSourceSheet(BuildContext context, TriviaCard card) {
       );
     },
   );
+}
+
+/// 시트의 "사진 출처" 한 줄: 앞에 사진, 작가, 라이선스.
+class _PhotoSourceRow extends StatelessWidget {
+  const _PhotoSourceRow(this.credit, this.url);
+
+  final ImageCredit credit;
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = Uri.tryParse(credit.sourceUrl ?? '');
+    final web =
+        link != null && (link.isScheme('https') || link.isScheme('http'));
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: CardBox(
+        onTap: web ? () => openLink(context, link) : null,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            PhotoThumb(url, size: 32),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    credit.author == null ? '사진 원본' : '사진: ${credit.author}',
+                    style: ts(13, weight: FontWeight.w700),
+                  ),
+                  if (credit.license != null)
+                    Text(
+                      credit.license!,
+                      style: ts(11, color: AppColors.secondary),
+                    ),
+                ],
+              ),
+            ),
+            if (web)
+              const AppIcon(
+                AppIcons.right,
+                size: 16,
+                color: AppColors.secondary,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

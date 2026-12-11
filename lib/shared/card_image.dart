@@ -74,6 +74,43 @@ class CardImage extends ConsumerWidget {
   }
 }
 
+/// "사진 출처" 줄 앞의 작은 사진(캔버스 `.thumb`: 둥근 모서리 6, 연한 청록 그라데이션 칸).
+/// 사진을 못 받거나 주소가 없으면 그라데이션 칸 그대로 둡니다.
+class PhotoThumb extends ConsumerWidget {
+  const PhotoThumb(this.url, {super.key, this.size = 34});
+
+  final String? url;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget blank(BuildContext context) => const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFDCEFF1), Color(0xFFBBDDE3)],
+        ),
+      ),
+    );
+    final u = url;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: u == null
+            ? blank(context)
+            : ref.watch(cardImageBuilderProvider)(
+                u,
+                blank,
+                (context, _) => blank(context),
+              ),
+      ),
+    );
+  }
+}
+
 /// 그림 아래의 "사진: 작가 · 라이선스". 원본 주소가 있으면 눌러서 엽니다.
 class CardImageCredit extends StatelessWidget {
   const CardImageCredit(

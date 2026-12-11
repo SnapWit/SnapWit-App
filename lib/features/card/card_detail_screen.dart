@@ -154,9 +154,9 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   ),
                   const SizedBox(height: 6),
                   if (card.imageUrl != null && card.imageCredit != null)
-                    _PhotoRow(card.imageCredit!, '대표 사진'),
+                    _PhotoRow(card.imageCredit!, '대표 사진', card.imageUrl),
                   for (final i in card.images)
-                    if (i.credit != null) _PhotoRow(i.credit!, '본문 사진'),
+                    if (i.credit != null) _PhotoRow(i.credit!, '본문 사진', i.url),
                 ],
                 const SizedBox(height: 10),
                 Text(
@@ -244,9 +244,12 @@ class _SectionTitle extends StatelessWidget {
 
 /// "사진 출처" 한 줄: 작은 사진 자리, 작가, 라이선스.
 class _PhotoRow extends StatelessWidget {
-  const _PhotoRow(this.credit, this.label);
+  const _PhotoRow(this.credit, this.label, this.url);
 
   final ImageCredit credit;
+
+  /// 줄 앞에 보여 줄 사진 주소.
+  final String? url;
 
   /// "대표 사진" 또는 "본문 사진".
   final String label;
@@ -271,18 +274,7 @@ class _PhotoRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFDCEFF1), Color(0xFFBBDDE3)],
-                ),
-              ),
-            ),
+            PhotoThumb(url),
             const SizedBox(width: 11),
             Expanded(
               child: Column(

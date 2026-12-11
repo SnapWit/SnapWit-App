@@ -593,7 +593,8 @@ void main() {
     final router = container.read(routerProvider);
     router.push(Routes.card('card-1'));
     await tester.pumpAndSettle();
-    expect(find.text('그림 https://example.test/1.jpg'), findsOneWidget);
+    // 위의 대표 그림 하나, 사진 출처 줄 앞의 작은 사진은 따로 있습니다.
+    expect(find.text('그림 https://example.test/1.jpg'), findsWidgets);
     // 사진 출처는 맨 아래 목록에 작가와 라이선스로 나뉘어 있습니다.
     await tester.scrollUntilVisible(find.text('사진: 홍길동'), 300);
     expect(find.text('CC BY 4.0'), findsOneWidget);
@@ -654,8 +655,9 @@ void main() {
     container.read(routerProvider).push(Routes.card('card-1'));
     await tester.pumpAndSettle();
     final photo = find.text('그림 https://example.test/in1.jpg');
-    await tester.scrollUntilVisible(photo, 300);
-    expect(photo, findsOneWidget);
+    await tester.scrollUntilVisible(photo.first, 300);
+    // 본문 그림 하나와 사진 출처 줄 앞의 작은 사진.
+    expect(photo, findsNWidgets(2));
     expect(find.text('본문 그림 설명'), findsOneWidget);
     expect(find.text('없는 그림'), findsNothing);
     expect(find.text('사진: 김작가 · CC0'), findsWidgets);
@@ -732,7 +734,7 @@ void main() {
     final top = find.text('사진: 홍길동 · CC BY 4.0 ↗');
     expect(top, findsOneWidget);
     // 그림이 위에 있고 링크 줄이 그 바로 아래에 있습니다.
-    final photo = find.text('그림 https://example.test/1.jpg');
+    final photo = find.text('그림 https://example.test/1.jpg').first;
     expect(
       tester.getTopLeft(top).dy,
       greaterThan(tester.getBottomLeft(photo).dy - 220),
