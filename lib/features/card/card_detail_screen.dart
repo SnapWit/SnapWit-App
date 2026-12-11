@@ -127,9 +127,10 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                   cardId: card.id,
                   images: card.images,
                 ),
-                const SizedBox(height: 4),
+                // 캔버스는 광고에 위 10·아래 14 margin이지만, 앞 문단의 아래 margin 16과 겹쳐
+                // (margin collapse) 보이는 간격은 위 16(문단 끝 여백이 그대로)·아래 14입니다.
                 const AdSlot('광고 · 네이티브 (본문과 출처 사이)', height: 150),
-                const SizedBox(height: 22),
+                const SizedBox(height: 14),
                 // 목록에서 받은 카드에는 출처가 없어, 상세가 오기 전에는 개수를 세지 않습니다.
                 _SectionTitle(
                   detail.hasValue ? '참고한 출처 ${card.sources.length}' : '참고한 출처',
