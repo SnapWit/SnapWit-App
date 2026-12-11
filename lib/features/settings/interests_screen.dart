@@ -155,11 +155,12 @@ class _InterestsScreenState extends ConsumerState<InterestsScreen> {
           '적용 (${_picked.length})',
           onPressed: () async {
             final router = GoRouter.of(context);
-            final ok = await ref
-                .read(interestsProvider.notifier)
-                .apply(_picked);
+            final notifier = ref.read(interestsProvider.notifier);
+            final ok = await notifier.apply(_picked);
             if (!context.mounted) return;
-            if (!ok) showToast(context, '서버에 저장하지 못했어요');
+            if (!ok) {
+              showToast(context, notifier.lastError ?? '서버에 저장하지 못했어요');
+            }
             router.pop();
           },
         ),

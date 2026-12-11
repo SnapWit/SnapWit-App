@@ -697,13 +697,16 @@ void main() {
     expect(find.text('참고한 출처 2 · 사진 2'), findsOneWidget);
   });
 
-  testWidgets('3줄 요약은 번호 없이 알약 라벨과 세 줄을 보여 준다', (tester) async {
+  testWidgets('3줄 요약은 알약 라벨과 민트 숫자 1·2·3이 붙은 세 줄을 보여 준다', (tester) async {
     final container = await pumpApp(tester);
     container.read(routerProvider).push(Routes.card('card-1'));
     await tester.pumpAndSettle();
     expect(find.text('3줄 요약'), findsOneWidget);
     expect(find.byKey(const ValueKey('summary-badge-1')), findsNothing);
     expect(find.text('첫째 줄 1'), findsOneWidget);
+    final n1 = tester.widget<Text>(find.text('1').first);
+    expect(n1.style?.fontWeight, FontWeight.w900);
+    expect(n1.style?.color, const Color(0xFF1B9B6C));
   });
 
   for (final size in const [Size(390, 844), Size(360, 640)]) {
