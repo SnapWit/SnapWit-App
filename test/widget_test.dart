@@ -9,6 +9,7 @@ import 'package:snapwit/data/models.dart';
 
 import 'fake_data.dart';
 
+import 'package:snapwit/features/shorts/short_card.dart';
 import 'package:snapwit/features/shorts/shorts_screen.dart';
 import 'package:snapwit/shared/card_image.dart';
 import 'package:snapwit/shared/markdown_body.dart';
@@ -1024,4 +1025,33 @@ void main() {
       expect(tester.getTopLeft(chip).dx, lessThan(tester.getTopLeft(eye).dx));
     });
   }
+
+  testWidgets('숏츠 카드의 대표 그림은 본문 스크롤 안에 있어 함께 올라간다', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(tab('숏츠'));
+    await tester.pumpAndSettle();
+    // 그림이 있는 카드(1번)까지 넘긴다.
+    await tester.fling(
+      find.byType(PageView).first,
+      const Offset(0, -600),
+      2000,
+    );
+    await tester.pumpAndSettle();
+    final image = find.descendant(
+      of: find.byType(ShortCard),
+      matching: find.byType(CardImage),
+    );
+    expect(image, findsWidgets);
+    expect(
+      find.descendant(
+        of: find.descendant(
+          of: find.byType(ShortCard),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        matching: find.byType(CardImage),
+      ),
+      findsWidgets,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

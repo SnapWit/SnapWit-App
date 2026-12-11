@@ -25,25 +25,6 @@ class ShortCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 그림이 있을 때만 카드 맨 위에 고정합니다(없으면 자리를 비우지 않음).
-          if (card.imageUrl != null) ...[
-            CardImage(
-              card,
-              height: 168,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            if (card.imageCredit != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: CardImageCredit(
-                  card.imageCredit!,
-                  padding: const EdgeInsets.fromLTRB(2, 5, 2, 0),
-                  color: CardImageCredit.heroColor,
-                  weight: FontWeight.w500,
-                  camera: true,
-                ),
-              ),
-          ],
           Expanded(
             child: ShaderMask(
               blendMode: BlendMode.dstIn,
@@ -60,6 +41,26 @@ class ShortCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // 대표 그림은 본문과 함께 스크롤됩니다(그림이 없으면 자리를 비우지 않음).
+                    if (card.imageUrl != null) ...[
+                      CardImage(
+                        card,
+                        height: 168,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      if (card.imageCredit != null)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: CardImageCredit(
+                            card.imageCredit!,
+                            padding: const EdgeInsets.fromLTRB(2, 5, 2, 0),
+                            color: CardImageCredit.heroColor,
+                            weight: FontWeight.w500,
+                            camera: true,
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                    ],
                     Text(
                       '${card.categoryLine}$keyword',
                       style: ts(
