@@ -4,7 +4,8 @@ import 'widgets.dart';
 
 /// 3줄 요약: 흰 카드(모서리 14, 테두리, 그림자), 위쪽 민트 알약 라벨, 줄 사이 선.
 /// 상세와 숏츠가 같은 컴포넌트. 상세(`large`)는 글자 13.5·줄 위아래 10, 숏츠는 13·8입니다.
-/// 번호·점은 쓰지 않습니다.
+/// 줄 번호: 동그라미 없이 진한 민트(#1B9B6C) 숫자 1·2·3, 굵기 900, 크기·줄높이는 본문과 같고
+/// 줄 왼쪽 여백 24 (캔버스 `.dsum p::before`, `.sum p::before`).
 class SummaryBlock extends StatelessWidget {
   const SummaryBlock(this.lines, {super.key, this.large = false});
 
@@ -51,14 +52,33 @@ class SummaryBlock extends StatelessWidget {
               const Divider(height: 1, thickness: 1, color: AppColors.line),
             Padding(
               padding: EdgeInsets.symmetric(vertical: large ? 10 : 8),
-              child: Text(
-                line,
-                style: ts(
-                  large ? 13.5 : 13,
-                  weight: FontWeight.w500,
-                  color: AppColors.ink,
-                  height: large ? 1.6 : 1.55,
-                ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      '${i + 1}',
+                      style: ts(
+                        large ? 13.5 : 13,
+                        weight: FontWeight.w900,
+                        color: AppColors.mintDark,
+                        height: large ? 1.6 : 1.55,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      line,
+                      style: ts(
+                        large ? 13.5 : 13,
+                        weight: FontWeight.w500,
+                        color: AppColors.ink,
+                        height: large ? 1.6 : 1.55,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
