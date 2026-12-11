@@ -704,6 +704,12 @@ void main() {
     expect(find.text('3줄 요약'), findsOneWidget);
     expect(find.byKey(const ValueKey('summary-badge-1')), findsNothing);
     expect(find.text('첫째 줄 1'), findsOneWidget);
+    final label = tester.getSize(
+      find
+          .ancestor(of: find.text('3줄 요약'), matching: find.byType(Container))
+          .first,
+    );
+    expect(label.width, lessThan(100));
     final n1 = tester.widget<Text>(find.text('1').first);
     expect(n1.style?.fontWeight, FontWeight.w900);
     expect(n1.style?.color, const Color(0xFF1B9B6C));

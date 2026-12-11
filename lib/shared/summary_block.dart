@@ -28,21 +28,25 @@ class SummaryBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 라벨은 글자 폭만큼만(캔버스 `align-self:flex-start`, `inline-flex`).
+          // alignment를 주면 Container가 가로로 꽉 차므로 쓰지 않습니다.
           Container(
             height: 20,
             padding: const EdgeInsets.symmetric(horizontal: 9),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.mintBackground,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(
-              '3줄 요약',
-              style: ts(
-                10.5,
-                weight: FontWeight.w800,
-                color: AppColors.mintDark,
-                height: 1,
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                '3줄 요약',
+                style: ts(
+                  10.5,
+                  weight: FontWeight.w800,
+                  color: AppColors.mintDark,
+                  height: 1,
+                ),
               ),
             ),
           ),
