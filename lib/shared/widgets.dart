@@ -1,6 +1,8 @@
 /// 여러 화면이 함께 쓰는 부품.
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -641,13 +643,6 @@ class AdSlot extends StatelessWidget {
       maxWidth = 338,
       note = null;
 
-  /// 카드 상세 맨 아래에 고정되는 작은 배너 320×50.
-  const AdSlot.small({super.key})
-    : label = '광고 · 작은 배너 320×50',
-      height = 50,
-      maxWidth = 338,
-      note = null;
-
   final String label;
   final String? note;
   final double height;
@@ -934,4 +929,58 @@ void showUndo(BuildContext context, String message, VoidCallback onUndo) {
         ),
       ),
     );
+}
+
+/// 화면 맨 아래 고정 작은 배너 320×50: 화면 폭 전체, 모서리 없음, 위쪽에만 1px 선,
+/// 135도 줄무늬 바탕. 아래 시스템 안전영역(제스처 바)까지 같은 바탕으로 채웁니다.
+class FixedBannerAd extends StatelessWidget {
+  const FixedBannerAd({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    return CustomPaint(
+      painter: _StripePainter(),
+      child: Container(
+        height: 50 + inset,
+        width: double.infinity,
+        padding: EdgeInsets.only(bottom: inset),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Color(0xFFE3EAEC))),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '광고 · 작은 배너 320×50',
+          textAlign: TextAlign.center,
+          style: ts(11, color: AppColors.secondary),
+        ),
+      ),
+    );
+  }
+}
+
+class _StripePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 캔버스: repeating-linear-gradient(135deg, #F7F9F9 0 10px, #F2F6F6 10px 20px)
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          const Offset(14.142, 14.142),
+          const [
+            Color(0xFFF7F9F9),
+            Color(0xFFF7F9F9),
+            Color(0xFFF2F6F6),
+            Color(0xFFF2F6F6),
+          ],
+          const [0, 0.5, 0.5, 1],
+          TileMode.repeated,
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

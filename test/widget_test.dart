@@ -1117,4 +1117,25 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final c in [(320.0, 1.0), (360.0, 1.3), (390.0, 1.5)]) {
+    testWidgets('카드 상세 맨 아래 배너는 화면 폭 전체 50 높이이고 막대 밑에 고정된다 ${c.$1}·${c.$2}배', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = c.$2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final container = await pumpApp(tester, size: Size(c.$1, 640));
+      container.read(routerProvider).push(Routes.card('card-1'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsNothing);
+      final banner = tester.getRect(find.byType(FixedBannerAd));
+      expect(banner.left, 0);
+      expect(banner.width, c.$1);
+      expect(banner.height, 50);
+      expect(banner.bottom, 640);
+      final like = tester.getRect(find.text('좋아요'));
+      expect(like.bottom, lessThan(banner.top));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

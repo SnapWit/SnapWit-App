@@ -168,50 +168,56 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomBar(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                _Action(
-                  label: '좋아요',
-                  icon: liked ? AppIcons.heartF : AppIcons.heart,
-                  colors: liked
-                      ? (
-                          AppColors.likeBackground,
-                          AppColors.like,
-                          AppColors.likeText,
-                        )
-                      : null,
-                  onTap: () => toggleLike(context, ref, card.id),
-                ),
-                const SizedBox(width: 8),
-                _Action(
-                  label: '북마크',
-                  icon: saved ? AppIcons.bmF : AppIcons.bm,
-                  colors: saved
-                      ? (
-                          AppColors.bookmarkBackground,
-                          AppColors.bookmark,
-                          AppColors.bookmarkText,
-                        )
-                      : null,
-                  onTap: () => bookmark(context, ref, card.id),
-                ),
-                const SizedBox(width: 8),
-                _Action(
-                  label: '공유',
-                  icon: AppIcons.share,
-                  onTap: () => shareCard(card),
-                ),
-              ],
+      // 좋아요·북마크·공유 막대 아래, 화면 맨 밑에 작은 배너가 고정됩니다.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              color: AppColors.card,
+              border: Border(top: BorderSide(color: AppColors.barLine)),
             ),
-            const SizedBox(height: 8),
-            const AdSlot.small(),
-          ],
-        ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+              child: Row(
+                children: [
+                  _Action(
+                    label: '좋아요',
+                    icon: liked ? AppIcons.heartF : AppIcons.heart,
+                    colors: liked
+                        ? (
+                            AppColors.likeBackground,
+                            AppColors.like,
+                            AppColors.likeText,
+                          )
+                        : null,
+                    onTap: () => toggleLike(context, ref, card.id),
+                  ),
+                  const SizedBox(width: 8),
+                  _Action(
+                    label: '북마크',
+                    icon: saved ? AppIcons.bmF : AppIcons.bm,
+                    colors: saved
+                        ? (
+                            AppColors.bookmarkBackground,
+                            AppColors.bookmark,
+                            AppColors.bookmarkText,
+                          )
+                        : null,
+                    onTap: () => bookmark(context, ref, card.id),
+                  ),
+                  const SizedBox(width: 8),
+                  _Action(
+                    label: '공유',
+                    icon: AppIcons.share,
+                    onTap: () => shareCard(card),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const FixedBannerAd(),
+        ],
       ),
     );
   }
