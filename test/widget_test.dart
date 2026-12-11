@@ -520,12 +520,11 @@ void main() {
     });
   }
 
-  testWidgets('카드 상세는 서버의 태그와 출처를 보여 준다', (tester) async {
+  testWidgets('카드 상세는 서버의 출처를 보여 준다', (tester) async {
     final container = await pumpApp(tester);
     final router = container.read(routerProvider);
     router.push(Routes.card('card-1'));
     await tester.pumpAndSettle();
-    expect(find.text('#바다 #생물'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('참고한 출처 2'),
       300,
@@ -998,6 +997,31 @@ void main() {
       final title = tester.widget<Text>(find.text(keepAll(titleOf(0))).first);
       expect(title.maxLines, 1);
       expect(title.overflow, TextOverflow.ellipsis);
+    });
+  }
+
+  for (final c in [(320.0, 1.0), (360.0, 1.3), (390.0, 1.5)]) {
+    testWidgets('카드 상세는 폭 ${c.$1}·글자 ${c.$2}배에서도 넘치지 않고 분야와 수치가 제목 아래 한 줄이다', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = c.$2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final container = await pumpApp(tester, size: Size(c.$1, 844));
+      container.read(routerProvider).push(Routes.card('card-1'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final title = find.text(keepAll(titleOf(1)));
+      final chip = find.text('역사');
+      final eye = find.byType(Stat).first;
+      expect(
+        tester.getTopLeft(chip).dy,
+        greaterThan(tester.getBottomLeft(title).dy),
+      );
+      expect(
+        (tester.getCenter(chip).dy - tester.getCenter(eye).dy).abs(),
+        lessThan(8),
+      );
+      expect(tester.getTopLeft(chip).dx, lessThan(tester.getTopLeft(eye).dx));
     });
   }
 }

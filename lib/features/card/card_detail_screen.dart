@@ -75,7 +75,7 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
             ),
           if (card.imageUrl != null && card.imageCredit != null)
             Align(
-              alignment: Alignment.centerRight,
+              alignment: Alignment.centerLeft,
               child: CardImageCredit(
                 card.imageCredit!,
                 padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
@@ -89,22 +89,6 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  card.categoryLine,
-                  style: ts(
-                    11,
-                    weight: FontWeight.w700,
-                    color: AppColors.mintDark,
-                  ),
-                ),
-                if (card.tags.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    card.tags.map((t) => '#$t').join(' '),
-                    style: ts(11, color: AppColors.secondary),
-                  ),
-                ],
-                const SizedBox(height: 6),
-                Text(
                   keepAll(card.title),
                   style: ts(
                     25,
@@ -113,9 +97,23 @@ class _CardDetailScreenState extends ConsumerState<CardDetailScreen> {
                     spacing: -0.5,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
+                // 분야 칩은 왼쪽, 조회수·좋아요는 오른쪽 한 줄.
                 Row(
                   children: [
+                    Expanded(
+                      child: Text(
+                        card.categoryLine,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(
+                          11,
+                          weight: FontWeight.w700,
+                          color: AppColors.mintDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Stat.views(card.views),
                     const SizedBox(width: 7),
                     Stat.likes(card.likes),
