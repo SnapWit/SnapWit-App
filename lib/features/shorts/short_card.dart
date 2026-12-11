@@ -70,7 +70,7 @@ class ShortCard extends StatelessWidget {
                         spacing: -0.58,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       '${card.categoryLine}$keyword',
                       maxLines: 2,
@@ -78,6 +78,7 @@ class ShortCard extends StatelessWidget {
                       style: ts(
                         11,
                         weight: FontWeight.w700,
+                        height: 16 / 11,
                         color: AppColors.mintDark,
                       ),
                     ),
