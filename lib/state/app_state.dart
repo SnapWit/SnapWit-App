@@ -423,22 +423,48 @@ class InterestsNotifier extends Notifier<List<String>> {
     }
   }
 
-  /// 서버에 없는 분야 이름은 서버에 저장되지 않습니다. 저장하지 못하면 false.
+  /// 마지막 [apply]가 실패한 까닭을 사용자에게 보여 줄 문구. 성공하면 null.
+  String? lastError;
+
+  /// 서버에 없는 분야 이름은 서버에 저장되지 않습니다. 저장하지 못하면 false이고
+  /// 까닭은 [lastError]에 담깁니다.
   Future<bool> apply(List<String> fields) async {
     final before = state;
+    lastError = null;
     state = [...fields];
     if (!_loggedIn) return true;
     try {
       final categories = await ref.read(categoriesProvider.future);
-      await ref.read(meApiProvider).setInterests([
+      final ids = [
         for (final c in categories)
           if (fields.contains(c.name)) c.id,
-      ]);
+      ];
+      if (ids.length != fields.toSet().length) {
+        final known = {for (final c in categories) c.name};
+        final missing = [
+          for (final f in fields.toSet())
+            if (!known.contains(f)) f,
+        ];
+        throw ApiException(0, '서버에 없는 분야가 있어요: ${missing.join(', ')}');
+      }
+      await ref.read(meApiProvider).setInterests(ids);
       return true;
-    } catch (_) {
+    } catch (e) {
       state = before;
+      lastError = _interestsErrorText(e);
+      // 분야 목록을 못 받아 둔 채로 굳지 않게, 다음 시도에서 다시 받습니다.
+      ref.invalidate(categoriesProvider);
       return false;
     }
+  }
+
+  static String _interestsErrorText(Object e) {
+    if (e is! ApiException) return '관심 분야를 저장하지 못했어요';
+    if (e.isNetwork) return '${e.message}. 서버 주소와 연결을 확인해 주세요';
+    if (e.status == 401) return '로그인이 풀려서 저장하지 못했어요. 다시 로그인해 주세요';
+    if (e.status == 400) return '서버가 관심 분야를 받지 않았어요: ${e.message}';
+    if (e.status >= 500) return '서버에 문제가 있어 저장하지 못했어요 (${e.status})';
+    return '관심 분야를 저장하지 못했어요 (${e.status})';
   }
 }
 
