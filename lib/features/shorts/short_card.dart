@@ -48,7 +48,7 @@ class ShortCard extends StatelessWidget {
                       ),
                       if (card.imageCredit != null)
                         Align(
-                          alignment: Alignment.centerRight,
+                          alignment: Alignment.centerLeft,
                           child: CardImageCredit(
                             card.imageCredit!,
                             padding: const EdgeInsets.fromLTRB(2, 5, 2, 0),
@@ -60,15 +60,6 @@ class ShortCard extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
                     Text(
-                      '${card.categoryLine}$keyword',
-                      style: ts(
-                        11,
-                        weight: FontWeight.w700,
-                        color: AppColors.mintDark,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
                       keepAll(card.title),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
@@ -77,6 +68,17 @@ class ShortCard extends StatelessWidget {
                         weight: FontWeight.w800,
                         height: 1.28,
                         spacing: -0.58,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${card.categoryLine}$keyword',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(
+                        11,
+                        weight: FontWeight.w700,
+                        color: AppColors.mintDark,
                       ),
                     ),
                     const SizedBox(height: 14),

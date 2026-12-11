@@ -1066,4 +1066,25 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final c in [(320.0, 1.0), (360.0, 1.3)]) {
+    testWidgets('숏츠 카드는 폭 ${c.$1}·글자 ${c.$2}배에서도 넘치지 않고 분야 줄이 제목 밑에 있다', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = c.$2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester, size: Size(c.$1, 640));
+      await tester.tap(tab('숏츠'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final title = find.text(keepAll(titleOf(0)));
+      final chip = find.textContaining('· #');
+      if (title.evaluate().isNotEmpty && chip.evaluate().isNotEmpty) {
+        expect(
+          tester.getTopLeft(chip.first).dy,
+          greaterThan(tester.getBottomLeft(title.first).dy - 1),
+        );
+      }
+    });
+  }
 }
