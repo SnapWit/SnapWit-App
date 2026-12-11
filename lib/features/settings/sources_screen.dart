@@ -16,6 +16,15 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
   final _domain = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // 열 때마다 서버의 출처 목록을 다시 받습니다(손님도 목록은 받을 수 있습니다).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(sourcesProvider.notifier).load();
+    });
+  }
+
+  @override
   void dispose() {
     _domain.dispose();
     super.dispose();
@@ -154,7 +163,9 @@ class _SourcesScreenState extends ConsumerState<SourcesScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                '아직 담은 사이트가 없어요',
+                zone == SourceZone.recommended
+                    ? '비어 있어요. 사이트 목록에서 추가해 주세요.'
+                    : '아직 담은 사이트가 없어요',
                 style: ts(12, color: AppColors.secondary),
               ),
             ),

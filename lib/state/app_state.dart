@@ -10,7 +10,6 @@ import '../data/api/api_client.dart';
 import '../data/card_registry.dart';
 import '../data/api/me_api.dart' show SourcePref;
 import '../data/models.dart';
-import '../data/sample_data.dart';
 import 'api_providers.dart';
 
 /// 기록 보관 기간과 개수.
@@ -490,7 +489,9 @@ class Sources {
 /// 출처 설정. 로그인했으면 서버의 출처 목록과 내 필수·권유 설정을 씁니다.
 class SourcesNotifier extends Notifier<Sources> {
   @override
-  Sources build() => const Sources(portalSites, {
+  // 사이트 목록은 서버가 정합니다. 받아 오기 전·실패했을 때 서버가 읽지 않는 곳이 보이지 않게
+  // 앱에 고정된 목록은 두지 않습니다.
+  Sources build() => const Sources([], {
     'wikipedia.org': SourceZone.required,
     'encykorea.aks.ac.kr': SourceZone.recommended,
     'nasa.gov': SourceZone.recommended,
@@ -530,7 +531,7 @@ class SourcesNotifier extends Notifier<Sources> {
   }
 
   /// 직접 추가한 사이트와 필수·권유 선택을 모두 지웁니다.
-  void clear() => state = const Sources(portalSites, {});
+  void clear() => state = const Sources([], {});
 
   /// 사이트를 구역에 담거나(null이면 뺍니다). 서버에 저장하지 못하면 되돌리고 false.
   Future<bool> assign(String domain, SourceZone? zone) async {

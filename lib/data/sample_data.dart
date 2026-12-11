@@ -25,6 +25,4 @@ const portalSites = [
   SourceSite('한국민족문화대백과', 'encykorea.aks.ac.kr'),
   SourceSite('국립중앙박물관', 'museum.go.kr'),
   SourceSite('NASA', 'nasa.gov'),
-  SourceSite('네이버 지식백과', 'terms.naver.com'),
-  SourceSite('나무위키', 'namu.wiki'),
 ];

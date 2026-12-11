@@ -1138,4 +1138,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('출처 설정은 서버 목록만 보이고, 권유가 비면 안내 한 줄이 나온다', (tester) async {
+    final container = await pumpApp(tester);
+    container.read(routerProvider).go(Routes.sources);
+    await tester.pumpAndSettle();
+    expect(find.text('나무위키'), findsNothing);
+    expect(find.text('네이버 지식백과'), findsNothing);
+    expect(find.text('위키백과'), findsWidgets);
+    final notifier = container.read(sourcesProvider.notifier);
+    for (final s
+        in container.read(sourcesProvider).inZone(SourceZone.recommended)) {
+      await notifier.assign(s.domain, null);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('비어 있어요. 사이트 목록에서 추가해 주세요.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
