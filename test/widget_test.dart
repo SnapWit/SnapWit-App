@@ -517,7 +517,19 @@ void main() {
 
       router.go(Routes.shorts);
       await tester.pumpAndSettle();
-      await pull('/cards');
+      if (empty) {
+        await pull('/cards');
+      } else {
+        // 숏츠 카드 목록은 당겨도 새로고침되지 않는다(광고 대기를 건너뛰지 못하게).
+        final before = log.where((p) => p.endsWith('/cards')).length;
+        await tester.flingFrom(
+          const Offset(195, 250),
+          const Offset(0, 400),
+          1000,
+        );
+        await tester.pumpAndSettle();
+        expect(log.where((p) => p.endsWith('/cards')).length, before);
+      }
     });
   }
 

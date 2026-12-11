@@ -180,11 +180,7 @@ class ShortsScreen extends ConsumerWidget {
                   ),
                 )
               // 새로 받은 목록은 첫 카드부터 다시 보여 줍니다.
-              : _ShortsPager(
-                  key: ObjectKey(cards),
-                  cards: cards,
-                  onRefresh: refresh,
-                ),
+              : _ShortsPager(key: ObjectKey(cards), cards: cards),
           loading: () => const Scaffold(body: Loading()),
           error: (_, _) => Scaffold(
             body: SafeArea(
@@ -201,11 +197,9 @@ class ShortsScreen extends ConsumerWidget {
 }
 
 class _ShortsPager extends ConsumerStatefulWidget {
-  const _ShortsPager({super.key, required this.cards, required this.onRefresh});
+  const _ShortsPager({super.key, required this.cards});
 
   final List<TriviaCard> cards;
-  final RefreshCallback onRefresh;
-
   @override
   ConsumerState<_ShortsPager> createState() => _ShortsScreenState();
 }
@@ -409,55 +403,49 @@ class _ShortsScreenState extends ConsumerState<_ShortsPager> {
   Widget _pager(int? cardN) {
     return Stack(
       children: [
-        RefreshIndicator(
-          onRefresh: widget.onRefresh,
-          // 가로 PageView는 당길 수 없어, 그 안 카드의 세로 스크롤을 듣습니다.
-          notificationPredicate: (n) => n.depth == 1,
-          // 넘어가는 중에 다시 손을 대면 스크롤 시작 알림이 오지 않으므로,
-          // 손이 닿는 순간 지금 자리를 기준 카드로 잡습니다.
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) => _dragOrigin = _nearestPage(),
-            child: NotificationListener<ScrollStartNotification>(
-              onNotification: (n) {
-                if (n.depth == 0) _dragOrigin = _page;
-                return false;
-              },
-              child: PageView.builder(
-                controller: _pages,
-                // 자동으로 넘기는 규칙은 [SnapPagePhysics]가 맡습니다(기본 스냅은 끕니다).
-                pageSnapping: false,
-                // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
-                physics: SnapPagePhysics(
-                  origin: () => _dragOrigin,
-                  current: () => _page,
-                  locked: () => _countdown > 0,
-                  onSettle: _onSettle,
-                ),
-                // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
-                onPageChanged: _onPage,
-                itemBuilder: (context, i) {
-                  final e = _entryAt(i);
-                  return _PageFlip(
-                    controller: _pages,
-                    index: i,
-                    fallback: _page,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
-                      child: e.isAd
-                          ? _AdCard(
-                              countdown: i == _page ? _countdown : 0,
-                              onSkip: _skip,
-                            )
-                          : ShortCard(
-                              card: _cardOf(e.n),
-                              onSources: () =>
-                                  showSourceSheet(context, _cardOf(e.n)),
-                            ),
-                    ),
-                  );
-                },
+        // 당겨서 새로고침은 없습니다(광고 5초 대기를 건너뛰는 데 쓰이지 않게).
+        Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _dragOrigin = _nearestPage(),
+          child: NotificationListener<ScrollStartNotification>(
+            onNotification: (n) {
+              if (n.depth == 0) _dragOrigin = _page;
+              return false;
+            },
+            child: PageView.builder(
+              controller: _pages,
+              // 자동으로 넘기는 규칙은 [SnapPagePhysics]가 맡습니다(기본 스냅은 끕니다).
+              pageSnapping: false,
+              // 광고는 시간이 지나기 전에는 넘길 수 없습니다.
+              physics: SnapPagePhysics(
+                origin: () => _dragOrigin,
+                current: () => _page,
+                locked: () => _countdown > 0,
+                onSettle: _onSettle,
               ),
+              // itemCount를 주지 않아 끝이 없고, 자리는 번호를 나머지로 구합니다.
+              onPageChanged: _onPage,
+              itemBuilder: (context, i) {
+                final e = _entryAt(i);
+                return _PageFlip(
+                  controller: _pages,
+                  index: i,
+                  fallback: _page,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(3, 8, 3, 12),
+                    child: e.isAd
+                        ? _AdCard(
+                            countdown: i == _page ? _countdown : 0,
+                            onSkip: _skip,
+                          )
+                        : ShortCard(
+                            card: _cardOf(e.n),
+                            onSources: () =>
+                                showSourceSheet(context, _cardOf(e.n)),
+                          ),
+                  ),
+                );
+              },
             ),
           ),
         ),
