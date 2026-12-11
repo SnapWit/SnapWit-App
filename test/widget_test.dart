@@ -175,7 +175,7 @@ void main() {
       await tester.pumpAndSettle();
       // 문제 화면: 하단 탭이 보이고 광고는 없다.
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.textContaining('광고 · 적응형'), findsNothing);
+      expect(find.textContaining('광고 · 중형'), findsNothing);
       final q = dailyQuestions.first;
       if (q.isOx) {
         await tapText(tester, q.answer);
@@ -184,22 +184,25 @@ void main() {
         await tester.pumpAndSettle();
         await tapText(tester, '정답 확인');
       }
-      // 해설 화면: 탭이 보이고, "다음 문제" 줄 아래에 높이 140 광고가 있다.
+      // 해설 화면: 탭이 보이고, "다음 문제" 줄 아래 가운데에 300×250 광고가 있다.
       expect(find.byType(NavigationBar), findsOneWidget);
       final next = tester.getRect(find.text('다음 문제')).bottom;
       final ad = find.ancestor(
-        of: find.textContaining('광고 · 적응형'),
+        of: find.textContaining('광고 · 중형'),
         matching: find.byType(SizedBox),
       );
-      expect(tester.getRect(ad.first).height, 140);
-      expect(tester.getRect(ad.first).top, greaterThan(next));
-      // 바텀시트: 광고는 화면 폭 전체이고 시트 바닥이 하단 탭 바로 위에 닿는다.
+      final adRect = tester.getRect(ad.first);
+      expect(adRect.size, const Size(300, 250));
+      expect(adRect.top, greaterThan(next));
+      expect(adRect.center.dx, closeTo(size.width / 2, 0.5));
+      // 바텀시트는 전체 폭이고, 길면 안에서 스크롤되며 시트 바닥이 하단 탭 바로 위에 닿는다.
       expect(find.byType(BottomSheet), findsOneWidget);
-      expect(tester.getRect(ad.first).width, size.width);
+      expect(tester.getRect(find.byType(BottomSheet)).width, size.width);
       expect(
         tester.getRect(find.byType(BottomSheet)).bottom,
         tester.getRect(find.byType(NavigationBar)).top,
       );
+      expect(tester.takeException(), isNull);
       // 바깥을 눌러도 닫히지 않고, '다음 문제'로만 닫힌다.
       await tester.tapAt(const Offset(10, 100));
       await tester.pumpAndSettle();
@@ -1087,4 +1090,31 @@ void main() {
       }
     });
   }
+
+  testWidgets('퀴즈 해설 시트는 폭 320·글자 1.5배에서도 넘치지 않는다', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final container = await pumpApp(tester, size: const Size(320, 568));
+    container.read(solvedProvider.notifier).clear();
+    await tester.tap(tab('퀴즈'));
+    await tester.pumpAndSettle();
+    final q = dailyQuestions.first;
+    if (q.isOx) {
+      await tapText(tester, q.answer);
+    } else {
+      await tester.enterText(find.byType(TextField), ' 수 소 ');
+      await tester.pumpAndSettle();
+      await tapText(tester, '정답 확인');
+    }
+    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('광고 · 중형'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

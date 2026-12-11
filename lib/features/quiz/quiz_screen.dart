@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -481,11 +479,13 @@ class _Explanation extends StatelessWidget {
                           ),
                         ),
                       const Spacer(),
-                      SizedBox(
-                        width: 120,
+                      // 글자가 커지면 버튼도 글자 폭만큼 늘어납니다(기본 폭 120).
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 120),
                         child: AppButton(
                           nextLabel,
                           height: 36,
+                          expand: false,
                           onPressed: onNext,
                         ),
                       ),
@@ -494,9 +494,10 @@ class _Explanation extends StatelessWidget {
                 ],
               ),
             ),
-            // 적응형 광고는 해설 맨 아래("다음 문제" 줄 밑)에, 시트 좌우·아래 끝까지 꽉 차게 둡니다.
+            // 중형 직사각형 광고(300×250)는 해설 맨 아래("다음 문제" 줄 밑) 가운데에 고정 크기로 둡니다.
             const SizedBox(height: 16),
             const _SheetAd(),
+            SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom),
           ],
         ),
       ),
@@ -504,68 +505,26 @@ class _Explanation extends StatelessWidget {
   }
 }
 
-/// 해설 시트 아래 적응형 광고: 화면 전체 폭 × 140, 위쪽에만 점선, 줄무늬 바탕.
+/// 해설 시트 아래 중형 직사각형 광고: 300×250 고정, 가운데, 점선 테두리·줄무늬 바탕.
 class _SheetAd extends StatelessWidget {
   const _SheetAd();
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _SheetAdPainter(),
+    return Center(
       child: SizedBox(
-        height: 140,
-        width: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '광고 · 적응형 (가로 맞춤)',
-              style: ts(
-                12,
-                weight: FontWeight.w700,
-                color: AppColors.secondary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '가로는 화면 폭에 맞고 높이는 광고에 따라 달라져요',
+        width: 300,
+        height: 250,
+        child: DashedBox(
+          striped: true,
+          child: Center(
+            child: Text(
+              '광고 · 중형 직사각형 300×250',
               style: ts(12, color: AppColors.secondary),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
-}
-
-class _SheetAdPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // 캔버스: repeating-linear-gradient(135deg, #F7F9F9 0 10px, #F2F6F6 10px 20px)
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          const Offset(14.142, 14.142),
-          const [
-            Color(0xFFF7F9F9),
-            Color(0xFFF7F9F9),
-            Color(0xFFF2F6F6),
-            Color(0xFFF2F6F6),
-          ],
-          const [0, 0.5, 0.5, 1],
-          TileMode.repeated,
-        ),
-    );
-    final line = Paint()
-      ..color = const Color(0xFF9AA9AE)
-      ..strokeWidth = 0.67;
-    for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, 0.33), Offset(x + 4, 0.33), line);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
